@@ -1,6 +1,8 @@
 
 <!DOCTYPE html>
 <html lang="ms">
+<<!DOCTYPE html>
+<html lang="ms">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +12,2979 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Tone.js untuk kesan bunyi pilihan (disenyapkan secara lalai) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Fon Mesra Kanak-kanak & Jelas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --font-display: 'Fredoka', system-ui, sans-serif;
+      --font-body: 'Nunito', system-ui, sans-serif;
+      --primary: #2563eb;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 100%);
+      min-height: 100vh;
+      margin: 0;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Butang gaya permainan 3D lembut */
+    .btn-game {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-game:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-game:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.15);
+    }
+
+    /* Animasi nod tahap semasa pada peta */
+    @keyframes pulseNode {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
+    }
+    .node-current {
+      animation: pulseNode 2s infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes starBounce {
+      0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+      65% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .star-pop {
+      animation: starBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Kad Imbas (Flip Card) */
+    .flip-card-wrap {
+      perspective: 900px;
+      cursor: pointer;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      min-height: 126px;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-wrap.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Seret & Lepas (Drag & Drop) */
+    .drag-chip {
+      touch-action: manipulation;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .drag-chip:active {
+      cursor: grabbing;
+    }
+    .drag-chip.selected-chip {
+      outline: 3px solid #f59e0b;
+      transform: scale(1.03);
+      background-color: #fef3c7 !important;
+      border-color: #f59e0b !important;
+    }
+    .drop-zone {
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .drop-zone.drag-over {
+      background-color: #dbeafe !important;
+      border-color: #2563eb !important;
+      transform: scale(1.01);
+    }
+
+    /* Kanvas Konfeti & Bunga Api tidak menghalang klik */
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Sokongan Kurang Gerakan (Reduced Motion) */
+    body.reduced-motion *,
+    body.reduced-motion *::before,
+    body.reduced-motion *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .node-current, .float-slow, .animate-pop, .star-pop {
+        animation: none !important;
+      }
+    }
+
+    /* Skrol halus */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.4); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, 0.35); border-radius: 99px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200">
+  <!-- Kanvas Sambutan Konfeti & Bunga Api -->
+  <canvas id="celebration-canvas"></canvas>
+
+  <!-- Kontena Aplikasi Utama -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- Kontena Modal Tersuai (Tiada alert() / confirm()) -->
+  <div id="modal-root"></div>
+
+  <script>
+    /* =========================================================================
+       1. DATA STRUKTUR KANDUNGAN (100% BUKU TEKS KPM SEJARAH TAHUN 6, UNIT 1)
+       Pemisahan data & enjin: Bab 2+ atau Tahun 4/5 boleh ditambah di sini.
+       ========================================================================= */
+    const GAME_CONFIG = {
+      chapterId: "T6_UNIT1",
+      chapterTitle: "Unit 1: Pembentukan Malaysia",
+      tajuk: "Sejarah Tahun 6",
+      questionsPerLevel: 5,
+      // Ambang bintang boleh ubah suai
+      starThresholds: { three: 5, two: 3, one: 1 },
+      unlockMinCorrect: 1, // Buka tahap seterusnya selepas menjawab sekurang-kurangnya 1 soalan betul
+      storageKey: "sejarah_mission_t6_u1_v1"
+    };
+
+    const AVATARS = [
+      { id: "explorer", name: "Pengembara", bg: "#dbeafe", accent: "#2563eb", emoji: "🧭" },
+      { id: "scholar",  name: "Cendekiawan", bg: "#fef3c7", accent: "#d97706", emoji: "📚" },
+      { id: "hibiscus", name: "Bunga Raya", bg: "#fee2e2", accent: "#dc2626", emoji: "🌺" },
+      { id: "star",     name: "Bintang", bg: "#dcfce7", accent: "#16a34a", emoji: "⭐" },
+      { id: "sailor",   name: "Pelayar", bg: "#e0e7ff", accent: "#4f46e5", emoji: "⛵" },
+      { id: "owl",      name: "Bijaksana", bg: "#f3e8ff", accent: "#9333ea", emoji: "🦉" }
+    ];
+
+    /* Pemetaan 11 Video Pembelajaran Pemilik ke Tahap Buku Teks */
+    const LEARNING_VIDEOS = {
+      v1:  { id: "v1",  num: 1,  title: "Idea Pembentukan Malaysia", pages: "hlm. 4–5", ytId: "Dr6Nc0v0qu8", url: "https://www.youtube-nocookie.com/embed/Dr6Nc0v0qu8?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/Dr6Nc0v0qu8", isShort: true },
+      v2:  { id: "v2",  num: 2,  title: "Mengapa Malaysia Hendak Dibentuk", pages: "hlm. 6–7", ytId: "mR_rawYRPqw", url: "https://www.youtube-nocookie.com/embed/mR_rawYRPqw?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/mR_rawYRPqw", isShort: true },
+      v3:  { id: "v3",  num: 3,  title: "Tunku Abdul Rahman, JSKM, Suruhanjaya Cobbold", pages: "hlm. 8", ytId: "7tEJcRR4jto", url: "https://www.youtube-nocookie.com/embed/7tEJcRR4jto?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/7tEJcRR4jto", isShort: true },
+      v4:  { id: "v4",  num: 4,  title: "Hasil Tinjauan Cobbold, JAK, Referendum, Perjanjian Malaysia", pages: "hlm. 8–9", ytId: "jwKdql_DBNQ", url: "https://www.youtube-nocookie.com/embed/jwKdql_DBNQ?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/jwKdql_DBNQ", isShort: true },
+      v5:  { id: "v5",  num: 5,  title: "Misi PBB dan Pemasyhuran Malaysia", pages: "hlm. 9", ytId: "yJDImyB2RU8", url: "https://www.youtube-nocookie.com/embed/yJDImyB2RU8?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/yJDImyB2RU8", isShort: true },
+      v6:  { id: "v6",  num: 6,  title: "Pemimpin yang Menyokong Pembentukan Malaysia", pages: "hlm. 10–13", ytId: "YmxLPx4VOIM", url: "https://www.youtube-nocookie.com/embed/YmxLPx4VOIM?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/YmxLPx4VOIM", isShort: true },
+      v7:  { id: "v7",  num: 7,  title: "Dua Jawatankuasa, 3 Tokoh", pages: "hlm. 10–13", ytId: "dudg8MVlZDk", url: "https://www.youtube-nocookie.com/embed/dudg8MVlZDk?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/dudg8MVlZDk", isShort: true },
+      v8:  { id: "v8",  num: 8,  title: "Bagaimanakah Pandangan Penduduk Sabah dan Sarawak Diteliti?", pages: "hlm. 10–13", ytId: "NXSkVIDKL2U", url: "https://www.youtube-nocookie.com/embed/NXSkVIDKL2U?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/NXSkVIDKL2U", isShort: true },
+      v9:  { id: "v9",  num: 9,  title: "Perjanjian Malaysia 1963", pages: "hlm. 14", ytId: "Qx_CxydaKZ8", url: "https://www.youtube-nocookie.com/embed/Qx_CxydaKZ8?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/Qx_CxydaKZ8", isShort: true },
+      v10: { id: "v10", num: 10, title: "Perancangan Pemasyhuran Malaysia", pages: "hlm. 14–15", ytId: "aosKNILXxNk", url: "https://www.youtube-nocookie.com/embed/aosKNILXxNk?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/aosKNILXxNk", isShort: true },
+      v11: { id: "v11", num: 11, title: "Cabaran Pembentukan Malaysia", pages: "hlm. 16", ytId: "7eTyqjNP_fs", url: "https://www.youtube-nocookie.com/embed/7eTyqjNP_fs?rel=0&playsinline=1", watchUrl: "https://youtube.com/shorts/7eTyqjNP_fs", isShort: true }
+    };
+
+    /* 6 TAHAP RASMI BUKU TEKS (30 SOALAN DISAHKAN) */
+    const LEVELS = [
+      /* ==================== TAHAP 1 ==================== */
+      {
+        id: 1,
+        shortTitle: "Idea Pembentukan",
+        officialSubtopic: "Idea dan Sebab-sebab Pembentukan Malaysia",
+        sectionTitle: "Idea Pembentukan Malaysia",
+        pages: "hlm. 4–5",
+        sp: "SP 10.1.1",
+        themeColor: "#2563eb",
+        icon: "💡",
+        summary: "Kenali tokoh tempatan dan pihak British yang mencadangkan idea awal pembentukan Malaysia mengikut urutan tahun.",
+        videos: ["v1"],
+        questions: [
+          {
+            id: "1.1",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 4–5",
+            videoRef: "Video 1",
+            prompt: "Seret nama tokoh ke tahun yang betul mengikut urutan idea awal pembentukan Malaysia.",
+            hint: "Idea paling awal dicadangkan oleh pihak British pada tahun 1887, manakala Tunku Abdul Rahman mencadangkannya pada tahun 1955.",
+            explanation: "Idea awal bermula pada 1887 (Lord Brassey), diikuti 1938 (Ibrahim Haji Yaakob & Harun Aminurrashid), 1951 (Malcolm MacDonald) dan 1955 (Tunku Abdul Rahman Putra Al-Haj).",
+            items: [
+              { id: "i1", label: "Lord Brassey" },
+              { id: "i2", label: "Ibrahim Haji Yaakob & Harun Aminurrashid" },
+              { id: "i3", label: "Malcolm MacDonald" },
+              { id: "i4", label: "Tunku Abdul Rahman Putra Al-Haj" }
+            ],
+            targets: [
+              { id: "t1", label: "Tahun 1887", accept: "i1" },
+              { id: "t2", label: "Tahun 1938", accept: "i2" },
+              { id: "t3", label: "Tahun 1951", accept: "i3" },
+              { id: "t4", label: "Tahun 1955", accept: "i4" }
+            ]
+          },
+          {
+            id: "1.2",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 4–5",
+            videoRef: "Video 1",
+            prompt: "Seret jawatan yang tepat kepada setiap tokoh di bawah.",
+            hint: "Bezakan jawatan pegawai British dengan jawatan pemimpin Persekutuan Tanah Melayu.",
+            explanation: "Lord Brassey ialah Pengarah Syarikat Borneo Utara British, Malcolm MacDonald ialah Gabenor Jeneral British di Asia Tenggara, dan Tunku Abdul Rahman ialah Ketua Menteri Persekutuan Tanah Melayu pada tahun 1955.",
+            items: [
+              { id: "j1", label: "Pengarah British North Borneo Company" },
+              { id: "j2", label: "Gabenor Jeneral British di Asia Tenggara" },
+              { id: "j3", label: "Ketua Menteri Persekutuan Tanah Melayu" }
+            ],
+            targets: [
+              { id: "t1", label: "Lord Brassey (1887)", accept: "j1" },
+              { id: "t2", label: "Malcolm MacDonald (1951)", accept: "j2" },
+              { id: "t3", label: "Tunku Abdul Rahman Putra Al-Haj (1955)", accept: "j3" }
+            ]
+          },
+          {
+            id: "1.3",
+            type: "fill_blank",
+            points: 20,
+            pageRef: "hlm. 5",
+            videoRef: "Video 1",
+            prompt: "Pilih perkataan yang betul untuk melengkapkan ayat di bawah.",
+            sentenceBefore: "Pada tahun 1938, Ibrahim Haji Yaakob dan Harun Aminurrashid memperjuangkan idea penggabungan melalui konsep",
+            sentenceAfter: ".",
+            options: ["Melayu Raya", "Negeri-negeri Selat", "Borneo Utara", "Syarikat British"],
+            answer: "Melayu Raya",
+            hint: "Konsep ini merangkumi Tanah Melayu, Singapura, seluruh Kalimantan, Kepulauan Filipina dan Kepulauan Indonesia.",
+            explanation: "Ibrahim Haji Yaakob dan Harun Aminurrashid memperjuangkan idea penggabungan melalui konsep Melayu Raya pada tahun 1938."
+          },
+          {
+            id: "1.4",
+            type: "drag_select",
+            points: 20,
+            pageRef: "hlm. 4–5",
+            videoRef: "Video 1",
+            prompt: "Seret 4 wilayah yang dicadangkan oleh Tunku Abdul Rahman Putra Al-Haj pada tahun 1955 untuk menyertai Persekutuan Tanah Melayu.",
+            boxTitle: "Cadangan Tunku Abdul Rahman (1955) — Pilih 4 Wilayah",
+            requiredCount: 4,
+            items: [
+              { id: "w1", label: "Sarawak" },
+              { id: "w2", label: "Sabah" },
+              { id: "w3", label: "Singapura" },
+              { id: "w4", label: "Brunei" },
+              { id: "w5", label: "Kepulauan Filipina" },
+              { id: "w6", label: "Kepulauan Indonesia" }
+            ],
+            correctIds: ["w1", "w2", "w3", "w4"],
+            hint: "Kepulauan Filipina dan Kepulauan Indonesia ialah sebahagian daripada konsep Melayu Raya, bukan cadangan tahun 1955.",
+            explanation: "Pada tahun 1955, Tunku Abdul Rahman Putra Al-Haj mencadangkan Sarawak, Sabah, Singapura dan Brunei menyertai Persekutuan Tanah Melayu."
+          },
+          {
+            id: "1.5",
+            type: "mcq",
+            points: 20,
+            pageRef: "hlm. 4",
+            videoRef: "Video 1",
+            prompt: "Siapakah pihak yang mencadangkan idea awal pembentukan Malaysia?",
+            options: [
+              "Pemimpin tempatan dan pihak British",
+              "Penduduk Singapura sahaja",
+              "Kerajaan Indonesia dan Filipina",
+              "Pertubuhan Bangsa-Bangsa Bersatu"
+            ],
+            answer: "Pemimpin tempatan dan pihak British",
+            hint: "Idea awal melibatkan tokoh seperti Lord Brassey, Malcolm MacDonald, Ibrahim Haji Yaakob dan Tunku Abdul Rahman.",
+            explanation: "Idea awal pembentukan Malaysia dicadangkan oleh pemimpin tempatan dan pihak British."
+          }
+        ]
+      },
+
+      /* ==================== TAHAP 2 ==================== */
+      {
+        id: 2,
+        shortTitle: "Sebab Pembentukan",
+        officialSubtopic: "Idea dan Sebab-sebab Pembentukan Malaysia",
+        sectionTitle: "Sebab-sebab Pembentukan Malaysia",
+        pages: "hlm. 6–7",
+        sp: "SP 10.1.1, K10.1.6",
+        themeColor: "#059669",
+        icon: "🛡️",
+        summary: "Fahami empat sebab utama pembentukan Malaysia: keselamatan negara, keseimbangan kaum, kemerdekaan dan sosioekonomi.",
+        videos: ["v2"],
+        questions: [
+          {
+            id: "2.1",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 6–7",
+            videoRef: "Video 2",
+            prompt: "Seret setiap huraian ke sebab pembentukan Malaysia yang betul.",
+            hint: "Padankan kata kunci seperti komunis, kaum, kemerdekaan dan ekonomi dengan tajuk sebabnya.",
+            explanation: "Empat sebab utama pembentukan Malaysia ialah menjamin keselamatan negara, mencapai keseimbangan kaum, mempercepat kemerdekaan dan membangunkan sosioekonomi.",
+            items: [
+              { id: "s1", label: "Membendung ancaman komunis di Singapura dan Sarawak" },
+              { id: "s2", label: "Mengelakkan ketidakseimbangan kaum jika hanya bergabung dengan Singapura" },
+              { id: "s3", label: "Mempercepat kemerdekaan Sarawak, Sabah, Singapura dan Brunei" },
+              { id: "s4", label: "Mempercepat pembangunan infrastruktur, sosial dan ekonomi" }
+            ],
+            targets: [
+              { id: "t1", label: "Menjamin Keselamatan Negara", accept: "s1" },
+              { id: "t2", label: "Mencapai Keseimbangan Kaum", accept: "s2" },
+              { id: "t3", label: "Mempercepat Kemerdekaan", accept: "s3" },
+              { id: "t4", label: "Membangunkan Sosioekonomi", accept: "s4" }
+            ]
+          },
+          {
+            id: "2.2",
+            type: "matching",
+            points: 20,
+            pageRef: "hlm. 6–7",
+            videoRef: "Video 2",
+            prompt: "Padankan setiap situasi di sebelah kiri dengan kesannya di sebelah kanan.",
+            hint: "Fikirkan faedah yang diperoleh rakyat dan negara daripada setiap langkah penggabungan.",
+            explanation: "Pembentukan Malaysia membantu membendung ancaman komunis, mengimbangi bilangan penduduk antara kaum dan meningkatkan taraf hidup rakyat.",
+            pairs: [
+              { id: "p1", left: "Persekutuan Tanah Melayu berpengalaman menghadapi komunis", right: "Ancaman komunis dapat dibendung melalui pembentukan Malaysia" },
+              { id: "p2", left: "Penggabungan dengan Sarawak, Sabah dan Brunei", right: "Bilangan penduduk menjadi seimbang antara kaum" },
+              { id: "p3", left: "Pembangunan infrastruktur, sosial dan ekonomi dipercepat", right: "Meningkatkan taraf hidup rakyat" }
+            ]
+          },
+          {
+            id: "2.3",
+            type: "drag_select",
+            points: 20,
+            pageRef: "hlm. 6",
+            videoRef: "Video 2",
+            prompt: "Seret 2 wilayah yang dinyatakan dalam buku teks sedang menghadapi ancaman komunis.",
+            boxTitle: "Wilayah yang Menghadapi Ancaman Komunis — Pilih 2",
+            requiredCount: 2,
+            items: [
+              { id: "k1", label: "Singapura" },
+              { id: "k2", label: "Sarawak" },
+              { id: "k3", label: "Brunei" },
+              { id: "k4", label: "Filipina" }
+            ],
+            correctIds: ["k1", "k2"],
+            hint: "Rujuk bahagian Menjamin Keselamatan Negara pada halaman 6 buku teks.",
+            explanation: "Singapura menghadapi ancaman komunis yang boleh menggugat keselamatan Persekutuan Tanah Melayu, dan Sarawak turut berhadapan dengan ancaman komunis."
+          },
+          {
+            id: "2.4",
+            type: "fill_blank",
+            points: 20,
+            pageRef: "hlm. 7",
+            videoRef: "Video 2",
+            prompt: "Pilih perkataan yang betul untuk melengkapkan ayat di bawah.",
+            sentenceBefore: "Usaha mempercepat kemerdekaan Sarawak, Sabah, Singapura dan Brunei memerlukan",
+            sentenceAfter: "dan sokongan daripada semua pihak.",
+            options: ["permuafakatan", "konfrontasi", "perpisahan", "penentangan"],
+            answer: "permuafakatan",
+            hint: "Perkataan ini bermaksud kerjasama dan persetujuan bersama.",
+            explanation: "Mempercepat kemerdekaan melalui pembentukan Malaysia memerlukan permuafakatan dan sokongan daripada semua pihak."
+          },
+          {
+            id: "2.5",
+            type: "flip_card",
+            points: 20,
+            pageRef: "hlm. 7",
+            videoRef: "Video 2",
+            prompt: "Ketik kedua-dua kad imbas untuk membaca petunjuk, kemudian pilih sebab pembentukan Malaysia yang paling tepat.",
+            cards: [
+              { front: "Petunjuk 1 (Ketik untuk buka)", back: "Mempercepat pembangunan infrastruktur, sosial dan ekonomi." },
+              { front: "Petunjuk 2 (Ketik untuk buka)", back: "Penggabungan ini akan meningkatkan taraf hidup rakyat." }
+            ],
+            options: [
+              "Membangunkan Sosioekonomi",
+              "Menjamin Keselamatan Negara",
+              "Mencapai Keseimbangan Kaum",
+              "Mempercepat Kemerdekaan"
+            ],
+            answer: "Membangunkan Sosioekonomi",
+            hint: "Infrastruktur, ekonomi dan taraf hidup rakyat berkait rapat dengan bidang sosioekonomi.",
+            explanation: "Pembentukan Malaysia bertujuan membangunkan sosioekonomi dengan mempercepat pembangunan infrastruktur, sosial dan ekonomi serta meningkatkan taraf hidup rakyat."
+          }
+        ]
+      },
+
+      /* ==================== TAHAP 3 ==================== */
+      {
+        id: 3,
+        shortTitle: "Langkah Pembentukan",
+        officialSubtopic: "Langkah-langkah ke Arah Pembentukan Malaysia",
+        sectionTitle: "Langkah-langkah ke Arah Pembentukan Malaysia",
+        pages: "hlm. 8–9, 18",
+        sp: "SP 10.1.2, K10.1.5",
+        themeColor: "#7c3aed",
+        icon: "🗓️",
+        summary: "Ikuti garis masa 10 langkah penting dari tahun 1961 hingga Pemasyhuran Malaysia pada 16 September 1963.",
+        videos: ["v3", "v4", "v5"],
+        questions: [
+          {
+            id: "3.1",
+            type: "ordering",
+            points: 20,
+            pageRef: "hlm. 8–9, 18",
+            videoRef: "Video 3, 4 & 5",
+            prompt: "Susun 5 langkah pembentukan Malaysia berikut mengikut urutan kronologi (dari paling awal hingga paling akhir).",
+            hint: "Bermula dengan pengumuman di Hotel Adelphi (1961) dan berakhir dengan Pemasyhuran Malaysia (16 September 1963).",
+            explanation: "Urutan tepat: Pengumuman di Hotel Adelphi (27 Mei 1961) → Penubuhan JSKM (23 Julai 1961) → Referendum Singapura (1 Sept 1962) → Perjanjian Malaysia (9 Julai 1963) → Pemasyhuran Malaysia (16 Sept 1963).",
+            correctOrder: [
+              { id: "o1", label: "Tunku Abdul Rahman mengumumkan cadangan pembentukan Malaysia di Hotel Adelphi, Singapura." },
+              { id: "o2", label: "Penubuhan Jawatankuasa Setia Kawan Malaysia (JSKM)." },
+              { id: "o3", label: "Referendum diadakan di Singapura." },
+              { id: "o4", label: "Perjanjian Malaysia ditandatangani di Marlborough House, London." },
+              { id: "o5", label: "Pemasyhuran Malaysia diisytiharkan di Kuala Lumpur, Sarawak, Sabah dan Singapura." }
+            ]
+          },
+          {
+            id: "3.2",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 8–9",
+            videoRef: "Video 3, 4 & 5",
+            prompt: "Seret tujuan yang tepat kepada setiap jawatankuasa, suruhanjaya atau misi di bawah.",
+            hint: "JAK menyediakan rangka perlembagaan, manakala UNMM diwujudkan oleh PBB untuk mengesahkan persetujuan penduduk.",
+            explanation: "JSKM meyakinkan pemimpin, Suruhanjaya Cobbold mendapatkan reaksi penduduk, JAK menyediakan rangka perlembagaan, dan UNMM mengesahkan persetujuan penduduk Sarawak dan Sabah.",
+            items: [
+              { id: "b1", label: "Meyakinkan pemimpin Sarawak dan Sabah tentang pembentukan Malaysia" },
+              { id: "b2", label: "Mendapatkan reaksi penduduk di Sarawak dan Sabah" },
+              { id: "b3", label: "Menyediakan rangka perlembagaan bagi melindungi kepentingan Sarawak dan Sabah" },
+              { id: "b4", label: "Mengesahkan persetujuan penduduk Sarawak dan Sabah" }
+            ],
+            targets: [
+              { id: "t1", label: "Jawatankuasa Setia Kawan Malaysia (JSKM)", accept: "b1" },
+              { id: "t2", label: "Suruhanjaya Cobbold", accept: "b2" },
+              { id: "t3", label: "Jawatankuasa Antara Kerajaan (JAK)", accept: "b3" },
+              { id: "t4", label: "United Nations Malaysia Mission (UNMM)", accept: "b4" }
+            ]
+          },
+          {
+            id: "3.3",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 8–9",
+            videoRef: "Video 3, 4 & 5",
+            prompt: "Seret tarikh yang tepat ke peristiwa yang sepadan.",
+            hint: "Perjanjian Malaysia ditandatangani kira-kira dua bulan sebelum Pemasyhuran Malaysia.",
+            explanation: "27 Mei 1961 (Pengumuman di Hotel Adelphi), 21 Jun 1962 (Laporan Cobbold), 9 Julai 1963 (Perjanjian Malaysia di London), dan 16 September 1963 (Pemasyhuran Malaysia).",
+            items: [
+              { id: "d1", label: "27 Mei 1961" },
+              { id: "d2", label: "21 Jun 1962" },
+              { id: "d3", label: "9 Julai 1963" },
+              { id: "d4", label: "16 September 1963" }
+            ],
+            targets: [
+              { id: "t1", label: "Pengumuman cadangan di Hotel Adelphi, Singapura", accept: "d1" },
+              { id: "t2", label: "Suruhanjaya Cobbold menyerahkan laporan reaksi", accept: "d2" },
+              { id: "t3", label: "Perjanjian Malaysia ditandatangani di Marlborough House, London", accept: "d3" },
+              { id: "t4", label: "Pemasyhuran Malaysia diadakan", accept: "d4" }
+            ]
+          },
+          {
+            id: "3.4",
+            type: "fill_blank",
+            points: 20,
+            pageRef: "hlm. 8",
+            videoRef: "Video 4",
+            prompt: "Pilih jawapan yang betul untuk melengkapkan ayat di bawah.",
+            sentenceBefore: "Laporan Suruhanjaya Cobbold mendapati",
+            sentenceAfter: "penduduk Sarawak dan Sabah menyokong pembentukan Malaysia.",
+            options: ["dua pertiga", "satu pertiga", "separuh", "kesemua"],
+            answer: "dua pertiga",
+            hint: "Lebih daripada separuh penduduk Sarawak dan Sabah menyatakan sokongan dalam laporan bertarikh 21 Jun 1962.",
+            explanation: "Laporan Suruhanjaya Cobbold yang diserahkan pada 21 Jun 1962 mendapati dua pertiga penduduk Sarawak dan Sabah menyokong pembentukan Malaysia."
+          },
+          {
+            id: "3.5",
+            type: "mcq",
+            points: 20,
+            pageRef: "hlm. 9",
+            videoRef: "Video 4",
+            prompt: "Apakah maksud referendum yang diadakan di Singapura pada 1 September 1962?",
+            options: [
+              "Pemungutan suara rakyat",
+              "Lawatan pemimpin ke Sarawak",
+              "Majlis menandatangani perjanjian di London",
+              "Mesyuarat menyediakan rangka perlembagaan"
+            ],
+            answer: "Pemungutan suara rakyat",
+            hint: "Keputusan referendum ini menunjukkan rakyat Singapura bersetuju dengan pembentukan Malaysia.",
+            explanation: "Referendum ialah pemungutan suara rakyat. Referendum di Singapura pada 1 September 1962 menunjukkan rakyat Singapura bersetuju dengan pembentukan Malaysia."
+          }
+        ]
+      },
+
+      /* ==================== TAHAP 4 ==================== */
+      {
+        id: 4,
+        shortTitle: "Tokoh Pembentukan",
+        officialSubtopic: "Tokoh dan Negeri yang Terlibat dalam Pembentukan Malaysia",
+        sectionTitle: "Tokoh dalam Pembentukan Malaysia",
+        pages: "hlm. 10–13",
+        sp: "SP 10.1.3, K10.1.5",
+        themeColor: "#d97706",
+        icon: "🏅",
+        summary: "Kenali 11 tokoh berjasa daripada pelbagai parti dan negeri yang bermuafakat menjayakan pembentukan Malaysia.",
+        videos: ["v6", "v7", "v8"],
+        questions: [
+          {
+            id: "4.1",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 10–12",
+            videoRef: "Video 6",
+            prompt: "Seret nama tokoh ke parti atau organisasi yang dipimpinnya.",
+            hint: "Perhatikan nama negeri pada nama parti seperti Sarawak (PESAKA) dan Sabah (USNO).",
+            explanation: "Tun Temenggong Jugah (PESAKA), Tun Datu Mustapha (USNO), Lee Kuan Yew (PAP), dan Donald Stephens (UNKO) ialah pemimpin yang menyokong pembentukan Malaysia.",
+            items: [
+              { id: "p1", label: "Tun Temenggong Jugah anak Barieng" },
+              { id: "p2", label: "Tun Datu Mustapha Datu Harun" },
+              { id: "p3", label: "Lee Kuan Yew" },
+              { id: "p4", label: "Donald Stephens (Tun Muhammad Fuad Stephens)" }
+            ],
+            targets: [
+              { id: "t1", label: "Parti Pesaka Anak Sarawak (PESAKA)", accept: "p1" },
+              { id: "t2", label: "United Sabah National Organisation (USNO)", accept: "p2" },
+              { id: "t3", label: "People's Action Party (PAP)", accept: "p3" },
+              { id: "t4", label: "United National Kadazan Organization (UNKO)", accept: "p4" }
+            ]
+          },
+          {
+            id: "4.2",
+            type: "drag_select",
+            points: 20,
+            pageRef: "hlm. 8, 12–13",
+            videoRef: "Video 7 & 8",
+            prompt: "Seret 2 tokoh tempatan yang menganggotai Suruhanjaya Cobbold ke dalam kotak jawapan.",
+            boxTitle: "Wakil Persekutuan Tanah Melayu dalam Suruhanjaya Cobbold — Pilih 2",
+            requiredCount: 2,
+            items: [
+              { id: "c1", label: "Tun Muhammad Ghazali Shafie" },
+              { id: "c2", label: "Tan Sri Wong Pow Nee" },
+              { id: "c3", label: "Lee Kuan Yew" },
+              { id: "c4", label: "Tun Abdul Razak Hussein" }
+            ],
+            correctIds: ["c1", "c2"],
+            hint: "Seorang daripadanya ialah pemimpin UMNO dan seorang lagi ialah pemimpin MCA.",
+            explanation: "Tun Muhammad Ghazali Shafie (UMNO) dan Tan Sri Wong Pow Nee (MCA) ialah wakil Persekutuan Tanah Melayu yang menganggotai Suruhanjaya Cobbold."
+          },
+          {
+            id: "4.3",
+            type: "matching",
+            points: 20,
+            pageRef: "hlm. 10, 11, 13",
+            videoRef: "Video 6 & 7",
+            prompt: "Padankan setiap tokoh dengan peranannya dalam pembentukan Malaysia.",
+            hint: "Hubungkan jawatan pemimpin seperti Perdana Menteri, Timbalan Perdana Menteri atau pemimpin SNAP dengan tugas mereka.",
+            explanation: "Permuafakatan antara pemimpin daripada pelbagai negeri dan kaum menjadi obor kejayaan pembentukan Malaysia.",
+            pairs: [
+              { id: "m1", left: "Tunku Abdul Rahman Putra Al-Haj", right: "Mengetuai perwakilan Persekutuan Tanah Melayu dalam Perjanjian Malaysia di London" },
+              { id: "m2", left: "Tun Abdul Razak Hussein", right: "Timbalan Perdana Menteri yang memainkan peranan dalam JAK" },
+              { id: "m3", left: "Tan Sri Datuk Amar Stephen Kalong Ningkan", right: "Membentuk Perikatan Sarawak dan menyokong pembentukan Malaysia" },
+              { id: "m4", left: "Tun V. T. Sambanthan", right: "Meneliti draf laporan Suruhanjaya Cobbold bersama Jawatankuasa Kabinet" }
+            ]
+          },
+          {
+            id: "4.4",
+            type: "flip_card",
+            points: 20,
+            pageRef: "hlm. 12",
+            videoRef: "Video 6",
+            prompt: "Ketik kedua-dua kad imbas untuk membaca petunjuk, kemudian pilih tokoh yang dimaksudkan.",
+            cards: [
+              { front: "Petunjuk 1 (Ketik untuk buka)", back: "Pemimpin Parti Negara Sarawak (PANAS) yang menyokong pembentukan Malaysia." },
+              { front: "Petunjuk 2 (Ketik untuk buka)", back: "Salah seorang yang menandatangani Perjanjian Malaysia di London pada tahun 1963." }
+            ],
+            options: [
+              "Datu Bandar Abang Haji Mustapha",
+              "Donald Stephens",
+              "Tun V. T. Sambanthan",
+              "Lee Kuan Yew"
+            ],
+            answer: "Datu Bandar Abang Haji Mustapha",
+            hint: "Beliau ialah pemimpin parti PANAS dari Sarawak.",
+            explanation: "Datu Bandar Abang Haji Mustapha ialah pemimpin Parti Negara Sarawak (PANAS) yang menyokong pembentukan Malaysia dan menandatangani Perjanjian Malaysia di London pada tahun 1963."
+          },
+          {
+            id: "4.5",
+            type: "mcq",
+            points: 20,
+            pageRef: "hlm. 12",
+            videoRef: "Video 7",
+            prompt: "Siapakah tokoh yang mencadangkan penubuhan Jawatankuasa Setia Kawan Malaysia (JSKM) untuk menjayakan rancangan pembentukan Malaysia?",
+            options: [
+              "Donald Stephens (Tun Muhammad Fuad Stephens)",
+              "Tun Datu Mustapha Datu Harun",
+              "Tan Sri Wong Pow Nee",
+              "Tun Abdul Razak Hussein"
+            ],
+            answer: "Donald Stephens (Tun Muhammad Fuad Stephens)",
+            hint: "Beliau merupakan pemimpin United National Kadazan Organization (UNKO).",
+            explanation: "Donald Stephens (Tun Muhammad Fuad Stephens) ialah pemimpin UNKO yang mencadangkan penubuhan JSKM bagi menjayakan rancangan pembentukan Malaysia."
+          }
+        ]
+      },
+
+      /* ==================== TAHAP 5 ==================== */
+      {
+        id: 5,
+        shortTitle: "Dokumen & Negeri",
+        officialSubtopic: "Tokoh dan Negeri yang Terlibat dalam Pembentukan Malaysia",
+        sectionTitle: "Kajian Dokumen & Negeri-negeri yang Terlibat",
+        pages: "hlm. 14–15, 18",
+        sp: "SP 10.1.3, K10.1.7",
+        themeColor: "#0891b2",
+        icon: "🗺️",
+        summary: "Kaji Dokumen Pemasyhuran Malaysia dan kenali 4 negeri yang bergabung pada peta tepat merentasi Laut China Selatan.",
+        videos: ["v9", "v10"],
+        questions: [
+          {
+            id: "5.1",
+            type: "drag_map",
+            points: 20,
+            pageRef: "hlm. 15",
+            videoRef: "Video 10",
+            prompt: "Seret (atau ketik) 4 label negeri yang bergabung membentuk Malaysia pada 16 September 1963 ke lokasi tepat pada peta.",
+            hint: "Sarawak dan Sabah terletak di seberang Laut China Selatan, manakala Singapura berada di selatan Semenanjung.",
+            explanation: "Malaysia dibentuk pada 16 September 1963 hasil gabungan Persekutuan Tanah Melayu, Sarawak, Sabah dan Singapura.",
+            items: [
+              { id: "ptm", label: "Persekutuan Tanah Melayu" },
+              { id: "sg",  label: "Singapura" },
+              { id: "swk", label: "Sarawak" },
+              { id: "sbh", label: "Sabah" }
+            ]
+          },
+          {
+            id: "5.2",
+            type: "drag_categorize",
+            points: 20,
+            pageRef: "hlm. 15, 18",
+            videoRef: "Video 10",
+            prompt: "Kelaskan setiap wilayah sama ada Terlibat atau Tidak Terlibat dalam pembentukan Malaysia pada 16 September 1963.",
+            categories: [
+              { id: "yes", label: "Terlibat (16 Sept 1963)", color: "emerald" },
+              { id: "no",  label: "Tidak Terlibat", color: "rose" }
+            ],
+            items: [
+              { id: "n1", label: "Persekutuan Tanah Melayu", cat: "yes" },
+              { id: "n2", label: "Sarawak", cat: "yes" },
+              { id: "n3", label: "Sabah", cat: "yes" },
+              { id: "n4", label: "Singapura", cat: "yes" },
+              { id: "n5", label: "Brunei", cat: "no" },
+              { id: "n6", label: "Indonesia", cat: "no" },
+              { id: "n7", label: "Filipina", cat: "no" }
+            ],
+            hint: "Brunei menolak penyertaan dalam Malaysia, manakala Indonesia dan Filipina ialah negara jiran.",
+            explanation: "Hanya empat wilayah yang bergabung membentuk Malaysia pada 16 September 1963, iaitu Persekutuan Tanah Melayu, Sarawak, Sabah dan Singapura."
+          },
+          {
+            id: "5.3",
+            type: "fill_blank",
+            points: 20,
+            pageRef: "hlm. 14–15",
+            videoRef: "Video 9 & 10",
+            prompt: "Pilih tarikh yang tepat untuk melengkapkan ayat berdasarkan Dokumen Pemasyhuran Malaysia.",
+            sentenceBefore: "Malaysia dibentuk secara rasmi pada",
+            sentenceAfter: "dan disambut setiap tahun sebagai Hari Malaysia.",
+            options: ["16 September 1963", "9 Julai 1963", "27 Mei 1961", "1 September 1962"],
+            answer: "16 September 1963",
+            hint: "Hari Malaysia disambut pada bulan September setiap tahun.",
+            explanation: "Pemasyhuran Malaysia berkuat kuasa pada 16 September 1963. Setiap 16 September kita menyambut Hari Malaysia sebagai tanda syukur dan bangga atas permuafakatan rakyat."
+          },
+          {
+            id: "5.4",
+            type: "mcq",
+            points: 20,
+            pageRef: "hlm. 14",
+            videoRef: "Video 9 & 10",
+            prompt: "Berdasarkan Dokumen Pemasyhuran Malaysia (hlm. 14), siapakah Perdana Menteri Malaysia yang mengisytiharkan penubuhan Malaysia?",
+            options: [
+              "Tunku Abdul Rahman Putra Al-Haj",
+              "Tun Abdul Razak Hussein",
+              "Tun Muhammad Ghazali Shafie",
+              "Donald Stephens"
+            ],
+            answer: "Tunku Abdul Rahman Putra Al-Haj",
+            hint: "Beliau ialah Perdana Menteri Malaysia yang pertama dan melaungkan 'Merdeka' sebanyak tujuh kali pada Pemasyhuran Malaysia.",
+            explanation: "Dalam teks Dokumen Pemasyhuran Malaysia, Tunku Abdul Rahman Putra Al-Haj selaku Perdana Menteri Malaysia mengisytiharkan penubuhan Malaysia."
+          },
+          {
+            id: "5.5",
+            type: "true_false_multi",
+            points: 20,
+            pageRef: "hlm. 9, 15",
+            videoRef: "Video 9 & 10",
+            prompt: "Tentukan sama ada setiap pernyataan berikut BETUL atau SALAH berdasarkan Buku Teks.",
+            statements: [
+              { id: "tf1", text: "Brunei menolak penyertaan dalam pembentukan Malaysia.", answer: true },
+              { id: "tf2", text: "Pemisahan Singapura daripada Malaysia berlaku pada tahun 1965.", answer: true },
+              { id: "tf3", text: "Perjanjian Malaysia telah ditandatangani di Kuala Lumpur pada 9 Julai 1963.", answer: false }
+            ],
+            hint: "Semak kotak 'Tahukah Anda?' (hlm. 15) dan lokasi menandatangani Perjanjian Malaysia (hlm. 9).",
+            explanation: "Brunei menolak penyertaan dan Singapura berpisah pada tahun 1965 (hlm. 15). Perjanjian Malaysia pula ditandatangani di Marlborough House, London, bukan di Kuala Lumpur (hlm. 9)."
+          }
+        ]
+      },
+
+      /* ==================== TAHAP 6 ==================== */
+      {
+        id: 6,
+        shortTitle: "Cabaran & Patriotisme",
+        officialSubtopic: "Cabaran ke Arah Pembentukan Malaysia",
+        sectionTitle: "Cabaran ke Arah Pembentukan Malaysia",
+        pages: "hlm. 16–19",
+        sp: "SP 10.1.4",
+        themeColor: "#e11d48",
+        icon: "🚩",
+        summary: "Pelajari cabaran dari dalam dan luar negara, cara penyelesaian secara muafakat serta nilai Cinta Akan Negara.",
+        videos: ["v11"],
+        questions: [
+          {
+            id: "6.1",
+            type: "drag_categorize",
+            points: 20,
+            pageRef: "hlm. 16–17",
+            videoRef: "Video 11",
+            prompt: "Seret setiap cabaran pembentukan Malaysia ke kategori yang betul.",
+            categories: [
+              { id: "in",  label: "Cabaran dari Dalam Negara", color: "amber" },
+              { id: "out", label: "Cabaran dari Luar Negara", color: "indigo" }
+            ],
+            items: [
+              { id: "c1", label: "Penolakan oleh Sarawak United People's Party (SUPP)", cat: "in" },
+              { id: "c2", label: "Usaha meyakinkan masyarakat akan tujuan pembentukan Malaysia", cat: "in" },
+              { id: "c3", label: "Indonesia mengisytiharkan konfrontasi (1963–1966)", cat: "out" },
+              { id: "c4", label: "Filipina mendakwa Sabah sebahagian daripada wilayahnya", cat: "out" }
+            ],
+            hint: "Cabaran luar negara datang daripada negara jiran iaitu Indonesia dan Filipina.",
+            explanation: "Cabaran dalam negara melibatkan usaha meyakinkan masyarakat dan penolakan SUPP, manakala cabaran luar negara ialah konfrontasi Indonesia dan tuntutan Filipina."
+          },
+          {
+            id: "6.2",
+            type: "matching",
+            points: 20,
+            pageRef: "hlm. 16",
+            videoRef: "Video 11",
+            prompt: "Padankan pihak yang menentang dengan sebab atau bentuk cabarannya.",
+            hint: "Ingat tuntutan wilayah Sabah datang daripada Filipina, manakala konfrontasi diisytiharkan oleh Indonesia.",
+            explanation: "SUPP mahu membentuk persekutuan sendiri, Indonesia melancarkan konfrontasi (1963–1966), dan Filipina mendakwa Sabah sebahagian daripada wilayahnya.",
+            pairs: [
+              { id: "ch1", left: "Sarawak United People's Party (SUPP)", right: "Mahu membentuk persekutuan sendiri daripada Brunei, Sarawak dan Borneo Utara" },
+              { id: "ch2", left: "Indonesia", right: "Mengisytiharkan konfrontasi kerana menganggap Malaysia mengancam kedudukan negaranya" },
+              { id: "ch3", left: "Filipina", right: "Mendakwa Sabah sebahagian daripada wilayahnya" }
+            ]
+          },
+          {
+            id: "6.3",
+            type: "fill_blank",
+            points: 20,
+            pageRef: "hlm. 16",
+            videoRef: "Video 11",
+            prompt: "Pilih perkataan yang betul berdasarkan Glosari buku teks (hlm. 16).",
+            sentenceBefore: "Istilah",
+            sentenceAfter: "bermaksud pertentangan dengan sesuatu pihak.",
+            options: ["konfrontasi", "referendum", "permuafakatan", "pemasyhuran"],
+            answer: "konfrontasi",
+            hint: "Perkataan ini menggambarkan tindakan Indonesia terhadap Malaysia dari tahun 1963 hingga 1966.",
+            explanation: "Menurut Glosari buku teks (hlm. 16), konfrontasi bermaksud pertentangan dengan sesuatu pihak."
+          },
+          {
+            id: "6.4",
+            type: "drag_match",
+            points: 20,
+            pageRef: "hlm. 19",
+            videoRef: "Video 11",
+            prompt: "Seret setiap nilai patriotisme ke peringkat yang betul berdasarkan bahagian Cinta Akan Negara (hlm. 19).",
+            hint: "Perhatikan fokus setiap peringkat: individu (Diri), perpaduan bersama (Masyarakat), dan kesejahteraan seluruh negara (Negara).",
+            explanation: "Mengetahui sejarah pembentukan Malaysia memupuk semangat patriotik dalam diri, perpaduan dalam masyarakat dan permuafakatan demi kesejahteraan negara.",
+            items: [
+              { id: "v1", label: "Menyuburkan semangat patriotik dan menghargai perjuangan pemimpin" },
+              { id: "v2", label: "Membentuk semangat bersatu padu bagi mempertahankan kedaulatan negara" },
+              { id: "v3", label: "Mempertahankan permuafakatan demi kesejahteraan negara yang kita cintai" }
+            ],
+            targets: [
+              { id: "t1", label: "Diri", accept: "v1" },
+              { id: "t2", label: "Masyarakat", accept: "v2" },
+              { id: "t3", label: "Negara", accept: "v3" }
+            ]
+          },
+          {
+            id: "6.5",
+            type: "mcq",
+            points: 20,
+            pageRef: "hlm. 16",
+            videoRef: "Video 11",
+            prompt: "Bagaimanakah hubungan tegang Malaysia dengan Indonesia dan Filipina akhirnya dapat dipulihkan?",
+            options: [
+              "Hasil permuafakatan pemimpin negara-negara tersebut dan kerjasama antara negara",
+              "Melalui penubuhan Suruhanjaya Cobbold di Kuala Lumpur",
+              "Dengan mengadakan referendum di semua negeri terlibat",
+              "Dengan membatalkan Perjanjian Malaysia di London"
+            ],
+            answer: "Hasil permuafakatan pemimpin negara-negara tersebut dan kerjasama antara negara",
+            hint: "Seperti peribahasa 'Carik-carik bulu ayam, akhirnya bercantum juga', ketegangan diselesaikan secara aman.",
+            explanation: "Ketegangan hubungan dengan Indonesia dan Filipina berjaya ditangani hasil permuafakatan pemimpin negara-negara tersebut dan kerjasama demi kemakmuran serta perpaduan serantau."
+          }
+        ]
+      }
+    ];
+
+    /* Entri Contoh Papan Pendahulu (Dilabel jelas sebagai "Contoh" — tidak memalsukan data langsung) */
+    const DEMO_LEADERBOARD_SAMPLES = [
+      { id: "demo1", nickname: "BintangSejarah", avatarId: "star", stars: 16, points: 540, completed: 6, isSample: true },
+      { id: "demo2", nickname: "JelajahBorneo", avatarId: "explorer", stars: 13, points: 440, completed: 5, isSample: true },
+      { id: "demo3", nickname: "TunasPatriot", avatarId: "hibiscus", stars: 10, points: 360, completed: 4, isSample: true },
+      { id: "demo4", nickname: "PelayarMerdeka", avatarId: "sailor", stars: 7, points: 240, completed: 3, isSample: true }
+    ];
+
+    /* =========================================================================
+       2. PENGURUSAN BUNYI (TONE.JS — SENYAP SECARA LALAI)
+       ========================================================================= */
+    const SoundFX = {
+      enabled: false,
+      synth: null,
+      init() {
+        try {
+          if (!this.synth && window.Tone) {
+            this.synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: "triangle" },
+              envelope: { attack: 0.02, decay: 0.12, sustain: 0.1, release: 0.3 }
+            }).toDestination();
+            this.synth.volume.value = -10;
+          }
+        } catch (e) { /* Abaikan jika audio disekat */ }
+      },
+      async toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled && window.Tone) {
+          try {
+            await Tone.start();
+            this.init();
+            this.playClick();
+          } catch (e) {}
+        }
+        return this.enabled;
+      },
+      playClick() {
+        if (!this.enabled || !this.synth) return;
+        try { this.synth.triggerAttackRelease("C5", "16n"); } catch (e) {}
+      },
+      playCorrect() {
+        if (!this.enabled || !this.synth) return;
+        try {
+          const now = Tone.now();
+          this.synth.triggerAttackRelease("E5", "16n", now);
+          this.synth.triggerAttackRelease("G5", "16n", now + 0.09);
+          this.synth.triggerAttackRelease("C6", "8n", now + 0.18);
+        } catch (e) {}
+      },
+      playWrong() {
+        if (!this.enabled || !this.synth) return;
+        try {
+          const now = Tone.now();
+          this.synth.triggerAttackRelease("E4", "16n", now);
+          this.synth.triggerAttackRelease("C4", "8n", now + 0.12);
+        } catch (e) {}
+      },
+      playFanfare() {
+        if (!this.enabled || !this.synth) return;
+        try {
+          const now = Tone.now();
+          this.synth.triggerAttackRelease(["C5", "E5"], "16n", now);
+          this.synth.triggerAttackRelease(["E5", "G5"], "16n", now + 0.12);
+          this.synth.triggerAttackRelease(["G5", "B5"], "16n", now + 0.24);
+          this.synth.triggerAttackRelease(["C6", "E6", "G6"], "4n", now + 0.38);
+        } catch (e) {}
+      }
+    };
+
+    /* =========================================================================
+       3. KONFETI & BUNGA API KANVAS (TIDAK MENGHALANG INTERAKSI)
+       ========================================================================= */
+    const CelebrationFX = {
+      rafId: null,
+      particles: [],
+      running: false,
+      start() {
+        if (state.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = document.getElementById('celebration-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const resize = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        };
+        resize();
+
+        this.particles = [];
+        const colors = ['#f59e0b', '#2563eb', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#fbbf24'];
+
+        // Letupan Konfeti dari atas
+        for (let i = 0; i < 85; i++) {
+          this.particles.push({
+            kind: 'confetti',
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 2.5 + Math.random() * 3.8,
+            w: 7 + Math.random() * 6,
+            h: 4 + Math.random() * 5,
+            rot: Math.random() * 360,
+            vrot: (Math.random() - 0.5) * 10,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1
+          });
+        }
+
+        // 3 Letupan Bunga Api
+        const bursts = [
+          { x: canvas.width * 0.25, y: canvas.height * 0.28 },
+          { x: canvas.width * 0.75, y: canvas.height * 0.25 },
+          { x: canvas.width * 0.5,  y: canvas.height * 0.18 }
+        ];
+        bursts.forEach((b) => {
+          const c = colors[Math.floor(Math.random() * colors.length)];
+          for (let i = 0; i < 26; i++) {
+            const angle = (Math.PI * 2 * i) / 26 + Math.random() * 0.2;
+            const speed = 2.2 + Math.random() * 3.8;
+            this.particles.push({
+              kind: 'spark',
+              x: b.x, y: b.y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              r: 2.5 + Math.random() * 2.5,
+              color: c,
+              alpha: 1,
+              decay: 0.015 + Math.random() * 0.012
+            });
+          }
+        });
+
+        this.running = true;
+        const startTime = performance.now();
+
+        const loop = (now) => {
+          if (!this.running) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          let alive = 0;
+          for (const p of this.particles) {
+            if (p.alpha <= 0.02) continue;
+            alive++;
+            if (p.kind === 'confetti') {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.rot += p.vrot;
+              if (now - startTime > 2600) p.alpha -= 0.02;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate((p.rot * Math.PI) / 180);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            } else {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.05;
+              p.alpha -= p.decay;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = p.color;
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          if (alive > 0 && now - startTime < 4200) {
+            this.rafId = requestAnimationFrame(loop);
+          } else {
+            this.stop();
+          }
+        };
+
+        cancelAnimationFrame(this.rafId);
+        this.rafId = requestAnimationFrame(loop);
+      },
+      stop() {
+        this.running = false;
+        cancelAnimationFrame(this.rafId);
+        const canvas = document.getElementById('celebration-canvas');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. PENGURUSAN KEADAAN & SIMPANAN PROFIL (LOCALSTORAGE — MOD DEMO)
+       ========================================================================= */
+    function createEmptyProgress() {
+      return {
+        unlockedLevel: 1,
+        levels: {} // { [levelId]: { bestScore, bestCorrect, bestStars, latestScore, latestCorrect, attempts } }
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(GAME_CONFIG.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      // Profil demo awal (nama samaran sahaja, tiada data peribadi)
+      return {
+        profiles: [
+          { id: "p_aiman", nickname: "Aiman", avatarId: "explorer", progress: createEmptyProgress() },
+          { id: "p_siti",  nickname: "Siti",  avatarId: "hibiscus", progress: createEmptyProgress() },
+          { id: "p_haziq", nickname: "Haziq", avatarId: "scholar",  progress: createEmptyProgress() }
+        ]
+      };
+    }
+
+    let store = loadStore();
+
+    function saveStore() {
+      try {
+        localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    const state = {
+      screen: "profiles", // profiles | map | intro | play | results | leaderboard
+      activeProfileId: null,
+      activeLevelId: null,
+      reducedMotion: false,
+      teacherUnlockAll: false,
+      leaderboardTab: "family", // family | sample
+      // Keadaan sesi permainan semasa
+      session: null
+    };
+
+    function getActiveProfile() {
+      return store.profiles.find(p => p.id === state.activeProfileId) || null;
+    }
+
+    function getAvatar(avatarId) {
+      return AVATARS.find(a => a.id === avatarId) || AVATARS[0];
+    }
+
+    function getProfileTotals(profile) {
+      let stars = 0, points = 0, completed = 0;
+      const lvls = profile.progress.levels || {};
+      Object.values(lvls).forEach(r => {
+        stars += (r.bestStars || 0);
+        points += (r.bestScore || 0);
+        if ((r.bestCorrect || 0) >= GAME_CONFIG.unlockMinCorrect) completed++;
+      });
+      return { stars, points, completed };
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function calcStars(correctCount) {
+      if (correctCount >= GAME_CONFIG.starThresholds.three) return 3;
+      if (correctCount >= GAME_CONFIG.starThresholds.two) return 2;
+      if (correctCount >= GAME_CONFIG.starThresholds.one) return 1;
+      return 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* =========================================================================
+       5. KOMPONEN MODAL TERSUAI (MENGGANTIKAN ALERT / CONFIRM)
+       ========================================================================= */
+    function openModal(htmlContent) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeModal()">
+          <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 animate-pop border-4 border-sky-200">
+            ${htmlContent}
+          </div>
+        </div>
+      `;
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    /* =========================================================================
+       6. PEMBANTU SVG MASKOT & BINTANG
+       ========================================================================= */
+    function renderStarsSVG(earned, total = 3, size = 24, animated = false) {
+      let html = '<div class="inline-flex items-center gap-1">';
+      for (let i = 1; i <= total; i++) {
+        const filled = i <= earned;
+        const delay = animated ? `style="animation-delay:${(i - 1) * 0.16}s"` : '';
+        const animClass = (animated && filled) ? 'star-pop' : '';
+        html += `
+          <svg class="${animClass}" ${delay} width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="${filled ? 'Bintang diperoleh' : 'Bintang kosong'}">
+            <path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.51L12 17.3l-5.84 3.08 1.11-6.51-4.72-4.6 6.53-.95L12 2.4z"
+              fill="${filled ? '#fbbf24' : '#e2e8f0'}"
+              stroke="${filled ? '#d97706' : '#cbd5e1'}"
+              stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        `;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderMascotSVG(size = 72) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-label="Maskot Pengembara Sejarah">
+          <circle cx="50" cy="52" r="40" fill="#fef3c7" stroke="#f59e0b" stroke-width="4"/>
+          <!-- Topi Pengembara -->
+          <path d="M16 40 Q50 12 84 40 Z" fill="#2563eb" stroke="#1e40af" stroke-width="3"/>
+          <rect x="12" y="37" width="76" height="9" rx="4.5" fill="#1d4ed8"/>
+          <circle cx="50" cy="30" r="6" fill="#fbbf24"/>
+          <!-- Muka Ceria -->
+          <circle cx="37" cy="56" r="4.5" fill="#1e293b"/>
+          <circle cx="63" cy="56" r="4.5" fill="#1e293b"/>
+          <circle cx="38.5" cy="54.5" r="1.5" fill="#ffffff"/>
+          <circle cx="64.5" cy="54.5" r="1.5" fill="#ffffff"/>
+          <circle cx="29" cy="64" r="5" fill="#fca5a5" opacity="0.65"/>
+          <circle cx="71" cy="64" r="5" fill="#fca5a5" opacity="0.65"/>
+          <path d="M39 67 Q50 77 61 67" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       7. BAR ATAS PADAT (TOP BAR)
+       ========================================================================= */
+    function renderTopBar() {
+      const profile = getActiveProfile();
+      if (!profile) return '';
+      const av = getAvatar(profile.avatarId);
+      const totals = getProfileTotals(profile);
+
+      return `
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-sky-200 px-3 sm:px-5 py-2.5 shadow-xs">
+          <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Pemain Aktif -->
+            <div class="flex items-center gap-2.5">
+              <button onclick="goToScreen('profiles')" title="Tukar Pemain"
+                class="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 rounded-2xl px-2.5 py-1.5 transition cursor-pointer">
+                <span class="w-8 h-8 rounded-xl flex items-center justify-center text-lg" style="background:${av.bg}">${av.emoji}</span>
+                <div class="text-left leading-tight">
+                  <div class="font-display font-bold text-slate-800 text-sm">${escapeHtml(profile.nickname)}</div>
+                  <div class="text-[11px] font-bold text-sky-700">Tukar pemain ▾</div>
+                </div>
+              </button>
+              <div class="flex items-center gap-2 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3 py-1.5">
+                <span class="text-amber-500 text-base">⭐</span>
+                <span class="font-display font-bold text-amber-800 text-sm">${totals.stars}/18</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-display font-bold text-blue-700 text-sm">${totals.points} mata</span>
+              </div>
+            </div>
+
+            <!-- Kawalan Kanan -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button onclick="goToScreen('leaderboard')" class="btn-game bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl flex items-center gap-1.5">
+                <span>🏆</span><span class="hidden sm:inline">Carta</span>
+              </button>
+              <button onclick="openTeacherModal()" class="btn-game bg-emerald-600 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl flex items-center gap-1.5" title="Panel Guru & Ibu Bapa">
+                <span>📘</span><span class="hidden md:inline">Guru / Ibu Bapa</span>
+              </button>
+              <button onclick="toggleSound()" class="btn-game bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-2.5 py-2 rounded-xl" title="${SoundFX.enabled ? 'Senyapkan Bunyi' : 'Hidupkan Bunyi'}">
+                ${SoundFX.enabled ? '🔊' : '🔇'}
+              </button>
+              <button onclick="toggleReducedMotion()" class="btn-game ${state.reducedMotion ? 'bg-amber-200 text-amber-900 border-amber-400' : 'bg-slate-100 text-slate-700 border-slate-300'} border text-xs font-bold px-2.5 py-2 rounded-xl" title="Kurangkan Animasi">
+                ✨${state.reducedMotion ? 'Off' : 'On'}
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    /* =========================================================================
+       8. SKRIN 1: PILIH PROFIL (GAYA NETFLIX MESRA KANAK-KANAK)
+       ========================================================================= */
+    function renderProfilesScreen() {
+      const cards = store.profiles.map(p => {
+        const av = getAvatar(p.avatarId);
+        const totals = getProfileTotals(p);
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-white shadow-lg hover:border-amber-400 hover:-translate-y-1 transition flex flex-col items-center text-center relative group">
+            <button onclick="selectProfile('${p.id}')" class="w-full flex flex-col items-center cursor-pointer focus:outline-none">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center text-4xl sm:text-5xl shadow-inner mb-3 border-2"
+                   style="background:${av.bg}; border-color:${av.accent}40">
+                ${av.emoji}
+              </div>
+              <div class="font-display font-bold text-xl text-slate-800">${escapeHtml(p.nickname)}</div>
+              <div class="mt-1.5 inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-3 py-0.5 text-xs font-bold text-amber-800">
+                ⭐ ${totals.stars}/18 &bull; ${totals.completed}/6 Tahap
+              </div>
+            </button>
+            <div class="mt-3 pt-2 border-t border-slate-100 w-full flex justify-center gap-3 text-xs font-bold">
+              <button onclick="openProfileFormModal('${p.id}')" class="text-sky-600 hover:underline cursor-pointer">Ubah</button>
+              ${store.profiles.length > 1 ? `<button onclick="confirmDeleteProfile('${p.id}')" class="text-rose-500 hover:underline cursor-pointer">Padam</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <main class="flex-1 flex flex-col items-center justify-center px-4 py-8">
+          <div class="max-w-3xl w-full text-center animate-pop">
+            <div class="inline-flex items-center gap-2 bg-white/85 border-2 border-sky-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-extrabold text-sky-800 mb-4 shadow-xs">
+              🇲🇾 Sejarah Tahun 6 &bull; KPM Unit 1 &bull; Mod Demo Tempatan
+            </div>
+            <div class="flex justify-center mb-3 float-slow">${renderMascotSVG(84)}</div>
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight">
+              Sejarah Mission
+            </h1>
+            <p class="font-display text-lg sm:text-2xl font-semibold text-blue-700 mt-1">
+              Pembentukan Malaysia
+            </p>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base max-w-lg mx-auto">
+              Siapakah yang sedang bermain hari ini? Pilih profil kamu untuk memulakan pengembaraan sejarah!
+            </p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-7">
+              ${cards}
+              <!-- Butang Tambah Profil -->
+              <button onclick="openProfileFormModal(null)"
+                class="bg-white/70 hover:bg-white rounded-3xl p-4 sm:p-5 border-4 border-dashed border-sky-300 hover:border-blue-500 transition flex flex-col items-center justify-center text-center min-h-[190px] cursor-pointer">
+                <div class="w-16 h-16 rounded-2xl bg-sky-100 text-blue-600 flex items-center justify-center text-3xl font-bold mb-2">+</div>
+                <div class="font-display font-bold text-slate-700 text-base">Tambah Pemain</div>
+                <div class="text-xs text-slate-500 mt-1">Guna nama samaran</div>
+              </button>
+            </div>
+
+            <div class="mt-8 bg-white/80 border border-sky-200 rounded-2xl p-3.5 text-xs text-slate-600 max-w-xl mx-auto">
+              <strong>Nota Privasi & Simpanan:</strong> Permainan ini menggunakan <strong>Mod Demo Tempatan</strong> (disimpan dalam pelayar peranti ini sahaja dan tidak disegerakkan merentas peranti). Sila guna nama samaran sahaja.
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function openProfileFormModal(profileId) {
+      const existing = profileId ? store.profiles.find(p => p.id === profileId) : null;
+      const selectedAv = existing ? existing.avatarId : AVATARS[0].id;
+      const avatarButtons = AVATARS.map(av => `
+        <button type="button" data-av="${av.id}" onclick="pickAvatarInModal('${av.id}')"
+          class="av-pick-btn p-3 rounded-2xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${av.id === selectedAv ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-300' : 'border-slate-200 bg-white'}">
+          <span class="text-2xl">${av.emoji}</span>
+          <span class="text-[11px] font-bold text-slate-700">${av.name}</span>
+        </button>
+      `).join('');
+
+      openModal(`
+        <h2 class="font-display text-2xl font-bold text-slate-800 mb-1">${existing ? 'Ubah Profil Pemain' : 'Tambah Pemain Baharu'}</h2>
+        <p class="text-sm text-slate-600 mb-4">Gunakan nama samaran yang ceria (tidak perlu nama penuh).</p>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Nama Samaran</label>
+            <input id="profile-nick-input" type="text" maxlength="16" value="${existing ? escapeHtml(existing.nickname) : ''}"
+              placeholder="Contoh: Adam, Mei Ling, Priya"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none text-base font-bold"/>
+            <p id="profile-nick-err" class="text-xs text-rose-600 font-bold mt-1 hidden">Sila masukkan nama samaran.</p>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Pilih Avatar</label>
+            <input type="hidden" id="profile-av-input" value="${selectedAv}"/>
+            <div class="grid grid-cols-3 gap-2.5">${avatarButtons}</div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="btn-game bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-2xl">Batal</button>
+            <button onclick="saveProfileForm('${profileId || ''}')" class="btn-game bg-blue-600 text-white font-bold px-6 py-2.5 rounded-2xl">Simpan</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function pickAvatarInModal(avId) {
+      document.getElementById('profile-av-input').value = avId;
+      document.querySelectorAll('.av-pick-btn').forEach(btn => {
+        const active = btn.getAttribute('data-av') === avId;
+        btn.className = `av-pick-btn p-3 rounded-2xl border-2 flex flex-col items-center gap-1 cursor-pointer transition ${active ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-300' : 'border-slate-200 bg-white'}`;
+      });
+    }
+
+    function saveProfileForm(profileId) {
+      const nickInput = document.getElementById('profile-nick-input');
+      const err = document.getElementById('profile-nick-err');
+      const nick = nickInput.value.trim();
+      if (!nick) {
+        err.classList.remove('hidden');
+        return;
+      }
+      const avId = document.getElementById('profile-av-input').value || AVATARS[0].id;
+      if (profileId) {
+        const p = store.profiles.find(x => x.id === profileId);
+        if (p) { p.nickname = nick; p.avatarId = avId; }
+      } else {
+        store.profiles.push({
+          id: "p_" + Date.now(),
+          nickname: nick,
+          avatarId: avId,
+          progress: createEmptyProgress()
+        });
+      }
+      saveStore();
+      closeModal();
+      render();
+    }
+
+    function confirmDeleteProfile(profileId) {
+      const p = store.profiles.find(x => x.id === profileId);
+      if (!p) return;
+      openModal(`
+        <h2 class="font-display text-xl font-bold text-slate-800 mb-2">Padam Profil "${escapeHtml(p.nickname)}"?</h2>
+        <p class="text-sm text-slate-600 mb-5">Semua bintang dan rekod kemajuan bagi profil ini akan dipadam daripada peranti ini.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="btn-game bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-2xl">Batal</button>
+          <button onclick="deleteProfile('${profileId}')" class="btn-game bg-rose-600 text-white font-bold px-5 py-2.5 rounded-2xl">Ya, Padam</button>
+        </div>
+      `);
+    }
+
+    function deleteProfile(profileId) {
+      store.profiles = store.profiles.filter(p => p.id !== profileId);
+      if (state.activeProfileId === profileId) state.activeProfileId = null;
+      saveStore();
+      closeModal();
+      render();
+    }
+
+    function selectProfile(profileId) {
+      SoundFX.playClick();
+      state.activeProfileId = profileId;
+      state.screen = "map";
+      render();
+    }
+
+    /* =========================================================================
+       9. SKRIN 2: PETA DUNIA BERLIKU (CANDY CRUSH-STYLE PROGRESSION MAP)
+       ========================================================================= */
+    function renderMapScreen() {
+      const profile = getActiveProfile();
+      const prog = profile.progress;
+      const unlockedMax = state.teacherUnlockAll ? 6 : (prog.unlockedLevel || 1);
+
+      // Kedudukan zig-zag berliku untuk 6 tahap (peratusan X, koordinat Y)
+      const nodeCoords = [
+        { id: 1, x: 50, y: 110 },
+        { id: 2, x: 24, y: 245 },
+        { id: 3, x: 74, y: 380 },
+        { id: 4, x: 26, y: 515 },
+        { id: 5, x: 74, y: 650 },
+        { id: 6, x: 50, y: 790 }
+      ];
+
+      // Bina laluan SVG berliku yang menyambungkan semua 6 nod
+      const pathD = `
+        M 200 110
+        C 200 175, 96 180, 96 245
+        C 96 315, 296 310, 296 380
+        C 296 450, 104 445, 104 515
+        C 104 585, 296 580, 296 650
+        C 296 720, 200 725, 200 790
+      `;
+
+      const nodesHtml = LEVELS.map((lvl, idx) => {
+        const pos = nodeCoords[idx];
+        const rec = prog.levels[lvl.id];
+        const isCompleted = rec && (rec.bestCorrect || 0) >= GAME_CONFIG.unlockMinCorrect;
+        const isUnlocked = lvl.id <= unlockedMax;
+        const isCurrent = isUnlocked && !isCompleted && (lvl.id === unlockedMax || lvl.id === 1);
+
+        let bgStyle = isUnlocked ? `background: ${lvl.themeColor};` : `background: #94a3b8;`;
+        let badge = '';
+        if (isCurrent) {
+          badge = `<div class="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-400 text-amber-950 font-display font-bold text-xs px-3 py-1 rounded-full shadow-md border-2 border-white">Main Sekarang!</div>`;
+        } else if (isCompleted) {
+          badge = `<div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-white/95 rounded-full px-2 py-0.5 shadow-sm border border-amber-200">${renderStarsSVG(rec.bestStars || 0, 3, 15)}</div>`;
+        }
+
+        return `
+          <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10"
+               style="left:${pos.x}%; top:${pos.y}px;">
+            <div class="relative">
+              ${badge}
+              <button
+                onclick="${isUnlocked ? `openLevelIntro(${lvl.id})` : `showLockedNotice(${lvl.id})`}"
+                class="w-20 h-20 sm:w-22 sm:h-22 rounded-full border-4 border-white shadow-xl flex flex-col items-center justify-center text-white transition cursor-pointer ${isCurrent ? 'node-current' : ''} ${isUnlocked ? 'hover:scale-105 active:scale-95' : 'opacity-85'}"
+                style="${bgStyle}"
+                aria-label="Tahap ${lvl.id}: ${escapeHtml(lvl.sectionTitle)}">
+                <span class="text-2xl leading-none">${isUnlocked ? lvl.icon : '🔒'}</span>
+                <span class="font-display font-bold text-xs mt-1">Tahap ${lvl.id}</span>
+              </button>
+            </div>
+            <div class="mt-2 bg-white/95 backdrop-blur-xs border-2 ${isUnlocked ? 'border-sky-200' : 'border-slate-200'} rounded-2xl px-3 py-1.5 shadow-md text-center max-w-[165px] sm:max-w-[205px]">
+              <div class="font-display font-bold text-xs sm:text-sm text-slate-800 leading-tight">${escapeHtml(lvl.shortTitle)}</div>
+              <div class="text-[10px] font-bold text-slate-500 mt-0.5">${lvl.pages} &bull; ${lvl.videos.length} Video</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        ${renderTopBar()}
+        <main class="flex-1 px-3 sm:px-6 py-5 max-w-4xl w-full mx-auto">
+          <!-- Sepanduk Unit 1 -->
+          <div class="bg-gradient-to-r from-blue-600 via-sky-600 to-emerald-500 text-white rounded-3xl p-4 sm:p-5 shadow-lg mb-5 flex flex-col sm:flex-row items-center justify-between gap-3 border-4 border-white">
+            <div class="flex items-center gap-3.5 text-center sm:text-left">
+              <div class="hidden sm:block">${renderMascotSVG(62)}</div>
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-sky-100">${GAME_CONFIG.tajuk} &bull; Buku Teks KPM</div>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold leading-tight">${GAME_CONFIG.chapterTitle}</h1>
+                <p class="text-xs sm:text-sm text-sky-50 mt-0.5">Selesaikan 6 tahap misi (5 soalan setiap tahap) untuk menjadi Juara Sejarah!</p>
+              </div>
+            </div>
+            ${state.teacherUnlockAll ? `<span class="bg-amber-300 text-amber-950 text-xs font-extrabold px-3 py-1.5 rounded-full">Mod Pratonton Guru: Semua Terbuka</span>` : ''}
+          </div>
+
+          <!-- Peta Dunia Berilustrasi (Bukan Peta Geografi Sebenar) -->
+          <div class="relative rounded-[2rem] border-4 border-white shadow-xl overflow-hidden"
+               style="height: 900px; background: linear-gradient(180deg, #bae6fd 0%, #dcfce7 32%, #fef9c3 68%, #fde68a 100%);">
+
+            <!-- Latar Belakang Ilustrasi SVG (Awan, Bukit, Sungai, Bunga Raya, Laluan) -->
+            <svg viewBox="0 0 400 900" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              <!-- Awan Lembut -->
+              <g fill="#ffffff" opacity="0.85">
+                <ellipse cx="65" cy="52" rx="36" ry="16"/><ellipse cx="88" cy="48" rx="24" ry="13"/>
+                <ellipse cx="325" cy="70" rx="40" ry="17"/><ellipse cx="348" cy="65" rx="22" ry="12"/>
+              </g>
+              <!-- Bukit Hijau -->
+              <path d="M0 220 Q110 155 230 220 T400 205 L400 320 L0 320 Z" fill="#86efac" opacity="0.45"/>
+              <path d="M0 470 Q150 400 290 475 T400 450 L400 600 L0 600 Z" fill="#6ee7b7" opacity="0.35"/>
+              <path d="M0 760 Q140 700 270 765 T400 740 L400 900 L0 900 Z" fill="#fcd34d" opacity="0.35"/>
+              <!-- Sungai Biru Hiasan -->
+              <path d="M-10 340 Q130 370 210 335 T415 360" fill="none" stroke="#7dd3fc" stroke-width="26" stroke-linecap="round" opacity="0.5"/>
+              <!-- Hiasan Motif Bunga Raya Ringkas -->
+              <g transform="translate(46, 390)" opacity="0.55">
+                <circle cx="0" cy="-10" r="8" fill="#f43f5e"/><circle cx="10" cy="-3" r="8" fill="#f43f5e"/>
+                <circle cx="6" cy="9" r="8" fill="#f43f5e"/><circle cx="-6" cy="9" r="8" fill="#f43f5e"/>
+                <circle cx="-10" cy="-3" r="8" fill="#f43f5e"/><circle cx="0" cy="0" r="5" fill="#fbbf24"/>
+              </g>
+              <g transform="translate(352, 540)" opacity="0.55">
+                <circle cx="0" cy="-10" r="8" fill="#f43f5e"/><circle cx="10" cy="-3" r="8" fill="#f43f5e"/>
+                <circle cx="6" cy="9" r="8" fill="#f43f5e"/><circle cx="-6" cy="9" r="8" fill="#f43f5e"/>
+                <circle cx="-10" cy="-3" r="8" fill="#f43f5e"/><circle cx="0" cy="0" r="5" fill="#fbbf24"/>
+              </g>
+              <!-- Laluan Berliku (Bayang + Jalan Emas + Garis Putus) -->
+              <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+              <path d="${pathD}" fill="none" stroke="#f59e0b" stroke-width="14" stroke-linecap="round" opacity="0.55"/>
+              <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="10 12" stroke-linecap="round"/>
+            </svg>
+
+            <!-- Petunjuk Mula & Tamat -->
+            <div class="absolute top-3 left-1/2 -translate-x-1/2 bg-white/90 px-4 py-1 rounded-full text-xs font-extrabold text-blue-700 shadow-xs border border-sky-200">
+              🚀 Mula Pengembaraan (hlm. 4)
+            </div>
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-400 px-4 py-1 rounded-full text-xs font-extrabold text-amber-950 shadow-sm border-2 border-white">
+              🏆 Tamat Unit 1: Pembentukan Malaysia (hlm. 19)
+            </div>
+
+            <!-- 6 Nod Tahap -->
+            ${nodesHtml}
+          </div>
+        </main>
+      `;
+    }
+
+    function showLockedNotice(levelId) {
+      SoundFX.playClick();
+      openModal(`
+        <div class="text-center py-2">
+          <div class="text-5xl mb-2">🔒</div>
+          <h2 class="font-display text-2xl font-bold text-slate-800">Tahap ${levelId} Masih Terkunci</h2>
+          <p class="text-slate-600 mt-2 text-sm">Selesaikan <strong>Tahap ${levelId - 1}</strong> terlebih dahulu untuk membuka tahap ini!</p>
+          <button onclick="closeModal()" class="btn-game mt-5 bg-blue-600 text-white font-bold px-6 py-2.5 rounded-2xl">Faham!</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       10. SKRIN 3: PENGENALAN TAHAP & PAUTAN VIDEO PEMBELAJARAN
+       ========================================================================= */
+    function openLevelIntro(levelId) {
+      SoundFX.playClick();
+      state.activeLevelId = levelId;
+      state.screen = "intro";
+      render();
+    }
+
+    function renderIntroScreen() {
+      const lvl = LEVELS.find(l => l.id === state.activeLevelId);
+      const profile = getActiveProfile();
+      const rec = profile.progress.levels[lvl.id];
+
+      const videosHtml = lvl.videos.map(vidKey => {
+        const v = LEARNING_VIDEOS[vidKey];
+        return `
+          <div class="flex items-center justify-between gap-3 bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-display font-bold shrink-0">▶</div>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">Video ${v.num}: ${escapeHtml(v.title)}</div>
+                <div class="text-xs text-slate-500 font-semibold">Rujukan Buku Teks: ${v.pages}</div>
+              </div>
+            </div>
+            <button onclick="openVideoModal('${v.id}')" class="btn-game bg-white text-blue-700 border-2 border-blue-300 text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0">
+              Tonton
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        ${renderTopBar()}
+        <main class="flex-1 px-4 py-6 max-w-2xl w-full mx-auto flex flex-col justify-center">
+          <button onclick="goToScreen('map')" class="self-start mb-4 inline-flex items-center gap-1.5 text-sm font-extrabold text-blue-700 hover:underline cursor-pointer">
+            ← Kembali ke Peta
+          </button>
+
+          <div class="bg-white rounded-3xl shadow-xl border-4 border-white overflow-hidden animate-pop">
+            <div class="p-6 text-white text-center" style="background:${lvl.themeColor}">
+              <div class="inline-block bg-white/20 backdrop-blur-xs rounded-full px-3.5 py-1 text-xs font-extrabold mb-2">
+                Tahap ${lvl.id} daripada 6 &bull; Buku Teks ${lvl.pages} (${lvl.sp})
+              </div>
+              <div class="text-5xl mb-2">${lvl.icon}</div>
+              <div class="text-xs uppercase tracking-wider font-extrabold opacity-90">${escapeHtml(lvl.officialSubtopic)}</div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold mt-1">${escapeHtml(lvl.sectionTitle)}</h1>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+              <p class="text-slate-700 text-sm sm:text-base font-semibold leading-relaxed">
+                ${escapeHtml(lvl.summary)}
+              </p>
+
+              ${rec ? `
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-amber-800 uppercase">Rekod Terbaik Kamu</div>
+                    <div class="font-display font-bold text-slate-800 text-sm">${rec.bestCorrect}/5 Betul &bull; ${rec.bestScore} mata</div>
+                  </div>
+                  <div>${renderStarsSVG(rec.bestStars || 0, 3, 22)}</div>
+                </div>
+              ` : ''}
+
+              <div>
+                <h3 class="font-display font-bold text-sm text-slate-800 mb-2">🎬 Video Pembelajaran Berkaitan</h3>
+                <div class="space-y-2">${videosHtml}</div>
+              </div>
+
+              <button onclick="startLevel(${lvl.id})"
+                class="btn-game w-full bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-display font-bold text-lg py-3.5 px-6 rounded-2xl">
+                🚀 Mula Misi (5 Soalan)
+              </button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function openVideoModal(vidId, forceIframe = false) {
+      const v = LEARNING_VIDEOS[vidId];
+      if (!v) return;
+      SoundFX.playClick();
+
+      // Kesan persekitaran sandbox (Google Sites Embed Code / Pratonton Aplikasi) yang menyekat Referer YouTube (Error 153)
+      const isSandboxedHost = !window.location.origin ||
+        window.location.origin === 'null' ||
+        window.location.protocol === 'file:' ||
+        /googleusercontent\.com|sandbox|srcdoc/i.test(window.location.href);
+
+      const useSafeCard = v.ytId && isSandboxedHost && !forceIframe;
+      const thumbUrl = v.ytId ? `https://i.ytimg.com/vi/${v.ytId}/hqdefault.jpg` : '';
+
+      openModal(`
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <span class="text-xs font-extrabold text-blue-600 uppercase">Video Pembelajaran #${v.num}</span>
+            <h2 class="font-display text-xl font-bold text-slate-800">${escapeHtml(v.title)}</h2>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl cursor-pointer">✕</button>
+        </div>
+        ${useSafeCard ? `
+          <div class="max-w-[320px] mx-auto space-y-3 text-center">
+            <a href="${escapeHtml(v.watchUrl)}" target="_blank" rel="noopener noreferrer"
+               class="block relative rounded-2xl overflow-hidden bg-slate-900 shadow-lg border-4 border-sky-200 group">
+              <img src="${thumbUrl}" alt="${escapeHtml(v.title)}"
+                   onerror="this.src='https://placehold.co/360x480/1e293b/ffffff?text=Video+Pembelajaran'"
+                   class="w-full aspect-[4/3] object-cover opacity-90 group-hover:scale-105 transition duration-300"/>
+              <div class="absolute inset-0 bg-slate-900/35 flex flex-col items-center justify-center p-4">
+                <div class="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center text-2xl shadow-xl border-4 border-white group-hover:scale-110 transition">
+                  ▶
+                </div>
+                <span class="mt-2.5 bg-white/95 text-slate-900 font-display font-bold text-xs px-3.5 py-1.5 rounded-full shadow">
+                  Tekan untuk Tonton di YouTube
+                </span>
+              </div>
+            </a>
+            <a href="${escapeHtml(v.watchUrl)}" target="_blank" rel="noopener noreferrer"
+               class="btn-game inline-flex items-center justify-center gap-2 w-full bg-red-600 text-white font-display font-bold py-3 px-5 rounded-2xl text-sm">
+              <span>▶</span> Buka Video di YouTube
+            </a>
+            <p class="text-[11px] text-slate-500 font-semibold">
+              Selepas menonton video, kembali ke tab ini untuk memulakan misi 5 soalan!
+              <button onclick="openVideoModal('${v.id}', true)" class="block mx-auto mt-1 text-blue-600 hover:underline cursor-pointer">
+                Cuba pemain dalam halaman
+              </button>
+            </p>
+          </div>
+        ` : v.url ? `
+          <div class="${v.isShort ? 'aspect-[9/16] max-w-[320px] max-h-[62vh] mx-auto' : 'aspect-video'} rounded-2xl overflow-hidden bg-black shadow-md">
+            <iframe
+              src="${escapeHtml(v.url)}"
+              title="${escapeHtml(v.title)}"
+              class="w-full h-full"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+          ${v.watchUrl ? `
+            <div class="mt-2.5 text-center">
+              <a href="${escapeHtml(v.watchUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">
+                ↗ Buka terus di YouTube jika video tidak dimuatkan
+              </a>
+            </div>
+          ` : ''}
+        ` : `
+          <div class="bg-slate-900 text-white rounded-2xl p-6 text-center space-y-3">
+            <div class="text-5xl">🎬</div>
+            <div class="font-display font-bold text-lg">Ruang Pautan Video ${v.num}</div>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
+              Video ini dipetakan terus ke <strong>Buku Teks KPM (${v.pages})</strong>. Pemilik projek boleh memasukkan pautan URL YouTube/Vimeo/MP4 sebenar ke dalam objek <code>LEARNING_VIDEOS.${v.id}.url</code> dalam fail kod.
+            </p>
+          </div>
+        `}
+        <div class="mt-4 flex justify-end">
+          <button onclick="closeModal()" class="btn-game bg-blue-600 text-white font-bold px-5 py-2.5 rounded-2xl">Tutup & Sambung</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       11. ENJIN PERMAINAN & 10 FORMAT SOALAN INTERAKTIF
+       ========================================================================= */
+    function startLevel(levelId) {
+      SoundFX.playClick();
+      const lvl = LEVELS.find(l => l.id === levelId);
+      state.activeLevelId = levelId;
+      state.session = {
+        levelId,
+        qIndex: 0,
+        score: 0,
+        correctCount: 0,
+        history: [], // { questionId, isCorrect, earnedPoints, pageRef, prompt, explanation }
+        qState: null
+      };
+      initQuestionState(lvl.questions[0]);
+      state.screen = "play";
+      render();
+    }
+
+    function initQuestionState(q) {
+      const base = {
+        submitted: false,
+        isCorrect: false,
+        showHint: false,
+        selectedChipId: null // Untuk mod ketik-dan-letak mudah alih (tap-to-place)
+      };
+
+      if (q.type === "drag_match" || q.type === "drag_map") {
+        base.pool = shuffleArray(q.items.map(i => i.id));
+        base.placements = {}; // { targetId: itemId }
+      } else if (q.type === "drag_select") {
+        base.pool = shuffleArray(q.items.map(i => i.id));
+        base.selected = [];
+      } else if (q.type === "drag_categorize") {
+        base.pool = shuffleArray(q.items.map(i => i.id));
+        base.buckets = {};
+        q.categories.forEach(c => base.buckets[c.id] = []);
+      } else if (q.type === "matching") {
+        base.leftOrder = q.pairs.map(p => p.id);
+        base.rightOrder = shuffleArray(q.pairs.map(p => p.id));
+        base.selectedLeft = null;
+        base.matches = {}; // { leftPairId: rightPairId }
+      } else if (q.type === "fill_blank" || q.type === "mcq") {
+        base.shuffledOptions = shuffleArray(q.options);
+        base.chosen = null;
+      } else if (q.type === "ordering") {
+        let shuffled = shuffleArray(q.correctOrder.map(o => o.id));
+        // Pastikan tidak bermula dalam susunan tepat secara kebetulan
+        if (shuffled.every((id, idx) => id === q.correctOrder[idx].id)) {
+          shuffled.reverse();
+        }
+        base.order = shuffled;
+      } else if (q.type === "flip_card") {
+        base.flipped = q.cards.map(() => false);
+        base.shuffledOptions = shuffleArray(q.options);
+        base.chosen = null;
+      } else if (q.type === "true_false_multi") {
+        base.answers = {}; // { tfId: true|false }
+      }
+
+      state.session.qState = base;
+    }
+
+    function getCurrentQuestion() {
+      const lvl = LEVELS.find(l => l.id === state.session.levelId);
+      return lvl.questions[state.session.qIndex];
+    }
+
+    function renderPlayScreen() {
+      const lvl = LEVELS.find(l => l.id === state.session.levelId);
+      const q = getCurrentQuestion();
+      const qs = state.session.qState;
+      const pct = ((state.session.qIndex + (qs.submitted ? 1 : 0)) / lvl.questions.length) * 100;
+
+      const typeBadgeMap = {
+        drag_match: "Seret & Lepas",
+        drag_select: "Seret & Pilih",
+        drag_categorize: "Seret & Kelaskan",
+        drag_map: "Peta Interaktif (Seret & Lepas)",
+        matching: "Padanan",
+        fill_blank: "Isi Tempat Kosong",
+        ordering: "Susunan Kronologi",
+        flip_card: "Kad Imbas",
+        mcq: "Objektif",
+        true_false_multi: "Betul atau Salah"
+      };
+
+      return `
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-sky-200 px-3 sm:px-5 py-2.5">
+          <div class="max-w-3xl mx-auto flex items-center gap-3">
+            <button onclick="confirmExitLevel()" class="btn-game bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl shrink-0">
+              ✕ Keluar
+            </button>
+            <div class="flex-1">
+              <div class="flex justify-between text-xs font-extrabold text-slate-600 mb-1">
+                <span>Tahap ${lvl.id}: ${escapeHtml(lvl.sectionTitle)}</span>
+                <span class="text-blue-700">Soalan ${state.session.qIndex + 1} daripada ${lvl.questions.length}</span>
+              </div>
+              <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <button onclick="toggleSound()" class="bg-slate-100 border border-slate-300 px-2.5 py-1.5 rounded-xl text-sm cursor-pointer">
+              ${SoundFX.enabled ? '🔊' : '🔇'}
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 px-3 sm:px-5 py-5 max-w-3xl w-full mx-auto">
+          <div class="bg-white rounded-3xl shadow-xl border-4 border-white p-4 sm:p-6 animate-pop">
+            <!-- Tajuk Kecil Jenis Soalan & Petunjuk -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full">
+                🧩 ${typeBadgeMap[q.type] || 'Soalan'}
+              </span>
+              <button onclick="toggleHint()" class="text-xs font-extrabold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-3 py-1 rounded-full cursor-pointer">
+                💡 ${qs.showHint ? 'Tutup Petunjuk' : 'Perlukan Petunjuk?'}
+              </button>
+            </div>
+
+            <!-- Soalan Utama -->
+            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-3">
+              ${escapeHtml(q.prompt)}
+            </h2>
+
+            ${qs.showHint ? `
+              <div class="mb-4 bg-amber-50 border-2 border-amber-300 text-amber-950 rounded-2xl p-3 text-xs sm:text-sm font-semibold">
+                💡 <strong>Petunjuk:</strong> ${escapeHtml(q.hint)}
+              </div>
+            ` : ''}
+
+            <!-- Kawasan Interaksi Soalan -->
+            <div id="question-body" class="mt-2">
+              ${renderQuestionBody(q, qs)}
+            </div>
+
+            <!-- Maklum Balas Serta-merta -->
+            ${qs.submitted ? `
+              <div class="mt-5 rounded-2xl p-4 border-2 animate-pop ${qs.isCorrect ? 'bg-emerald-50 border-emerald-400 text-emerald-950' : 'bg-rose-50 border-rose-300 text-rose-950'}">
+                <div class="flex items-start gap-3">
+                  <div class="text-2xl leading-none">${qs.isCorrect ? '🎉' : '💪'}</div>
+                  <div class="flex-1">
+                    <div class="font-display font-bold text-base sm:text-lg">
+                      ${qs.isCorrect ? 'Tahniah! Jawapan kamu tepat!' : 'Hampir tepat! Cuba fahami jawapan sebenar:'}
+                    </div>
+                    <p class="text-xs sm:text-sm mt-1 font-semibold leading-relaxed">${escapeHtml(q.explanation)}</p>
+                    <div class="text-[11px] font-bold opacity-75 mt-1.5">📖 Rujukan Buku Teks KPM: ${q.pageRef}</div>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Butang Tindakan -->
+            <div class="mt-5 flex justify-end gap-3">
+              ${!qs.submitted ? `
+                <button onclick="submitAnswer()" ${canSubmitQuestion(q, qs) ? '' : 'disabled'}
+                  class="btn-game bg-blue-600 text-white font-display font-bold text-base px-7 py-3 rounded-2xl w-full sm:w-auto">
+                  Semak Jawapan ✓
+                </button>
+              ` : `
+                <button onclick="nextQuestion()"
+                  class="btn-game bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-display font-bold text-base px-7 py-3 rounded-2xl w-full sm:w-auto">
+                  ${state.session.qIndex < lvl.questions.length - 1 ? 'Soalan Seterusnya →' : 'Lihat Keputusan 🏆'}
+                </button>
+              `}
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function canSubmitQuestion(q, qs) {
+      if (qs.submitted) return false;
+      if (q.type === "drag_match") return Object.keys(qs.placements).length === q.targets.length;
+      if (q.type === "drag_map") return Object.keys(qs.placements).length === q.items.length;
+      if (q.type === "drag_select") return qs.selected.length === q.requiredCount;
+      if (q.type === "drag_categorize") return qs.pool.length === 0;
+      if (q.type === "matching") return Object.keys(qs.matches).length === q.pairs.length;
+      if (q.type === "fill_blank" || q.type === "mcq") return qs.chosen !== null;
+      if (q.type === "ordering") return true;
+      if (q.type === "flip_card") return qs.flipped.every(Boolean) && qs.chosen !== null;
+      if (q.type === "true_false_multi") return Object.keys(qs.answers).length === q.statements.length;
+      return false;
+    }
+
+    /* ---------- PEMAPARAN SETIAP JENIS SOALAN ---------- */
+    function renderQuestionBody(q, qs) {
+      /* 1. DRAG & MATCH */
+      if (q.type === "drag_match") {
+        const poolHtml = qs.pool.map(id => {
+          const item = q.items.find(i => i.id === id);
+          const sel = qs.selectedChipId === id ? 'selected-chip' : '';
+          return `
+            <div draggable="${!qs.submitted}" ondragstart="onDragStart(event, '${id}')"
+                 onclick="onChipTap('${id}')"
+                 class="drag-chip ${sel} bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-slate-800 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl shadow-xs">
+              ✋ ${escapeHtml(item.label)}
+            </div>
+          `;
+        }).join('');
+
+        const targetsHtml = q.targets.map(t => {
+          const placedId = qs.placements[t.id];
+          const placedItem = placedId ? q.items.find(i => i.id === placedId) : null;
+          let statusCls = 'border-slate-300 bg-slate-50';
+          if (qs.submitted) {
+            statusCls = placedId === t.accept ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50';
+          } else if (qs.selectedChipId && !placedItem) {
+            statusCls = 'border-amber-400 bg-amber-50/70';
+          }
+          const correctItem = q.items.find(i => i.id === t.accept);
+
+          return `
+            <div class="drop-zone border-2 border-dashed ${statusCls} rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                 ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropToTarget(event, '${t.id}')"
+                 onclick="onTargetTap('${t.id}')">
+              <div class="font-display font-bold text-slate-800 text-sm sm:w-2/5">${escapeHtml(t.label)}</div>
+              <div class="sm:w-3/5 flex items-center justify-between gap-2">
+                ${placedItem ? `
+                  <div class="flex-1 bg-white border-2 ${qs.submitted ? (placedId === t.accept ? 'border-emerald-500 text-emerald-900' : 'border-rose-400 text-rose-900') : 'border-blue-400 text-blue-900'} rounded-xl px-3 py-2 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+                    <span>${escapeHtml(placedItem.label)}</span>
+                    ${!qs.submitted ? `<button onclick="event.stopPropagation(); removeFromTarget('${t.id}')" class="text-slate-400 hover:text-rose-600 font-bold cursor-pointer">✕</button>` : ''}
+                  </div>
+                ` : `
+                  <div class="flex-1 text-xs font-bold text-slate-400 italic py-2 px-3 rounded-xl bg-white/60 text-center">
+                    ${qs.selectedChipId ? 'Ketik di sini untuk letak' : 'Seret atau ketik kad ke sini'}
+                  </div>
+                `}
+              </div>
+              ${qs.submitted && placedId !== t.accept ? `<div class="text-[11px] font-bold text-emerald-700 w-full sm:w-auto">✓ Jawapan: ${escapeHtml(correctItem.label)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-2">Tip: Seret kad ke kotak sasaran, atau <strong>ketik kad</strong> kemudian <strong>ketik kotak</strong>.</p>
+          <div class="flex flex-wrap gap-2 mb-4 min-h-[52px] p-2.5 bg-slate-50 rounded-2xl border border-slate-200">
+            ${poolHtml || '<span class="text-xs font-bold text-emerald-600 m-auto">Semua kad telah diletakkan!</span>'}
+          </div>
+          <div class="space-y-2.5">${targetsHtml}</div>
+        `;
+      }
+
+      /* 2. DRAG & SELECT (PILIH N ITEM KE KOTAK) */
+      if (q.type === "drag_select") {
+        const poolHtml = qs.pool.map(id => {
+          const item = q.items.find(i => i.id === id);
+          const sel = qs.selectedChipId === id ? 'selected-chip' : '';
+          return `
+            <div draggable="${!qs.submitted}" ondragstart="onDragStart(event, '${id}')"
+                 onclick="onSelectBoxChipTap('${id}')"
+                 class="drag-chip ${sel} bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-slate-800 font-bold text-sm px-4 py-2.5 rounded-2xl shadow-xs">
+              + ${escapeHtml(item.label)}
+            </div>
+          `;
+        }).join('');
+
+        const chosenHtml = qs.selected.map(id => {
+          const item = q.items.find(i => i.id === id);
+          const isRight = q.correctIds.includes(id);
+          const cls = qs.submitted
+            ? (isRight ? 'bg-emerald-100 border-emerald-500 text-emerald-900' : 'bg-rose-100 border-rose-400 text-rose-900')
+            : 'bg-white border-blue-400 text-blue-900';
+          return `
+            <div class="inline-flex items-center gap-2 border-2 ${cls} font-bold text-sm px-3.5 py-2 rounded-2xl shadow-xs">
+              <span>${escapeHtml(item.label)}</span>
+              ${!qs.submitted ? `<button onclick="removeFromSelectBox('${id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer">✕</button>` : (isRight ? '✓' : '✗')}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-2">Seret kad ke dalam kotak jawapan, atau ketik terus kad untuk memasukkannya.</p>
+          <div class="flex flex-wrap gap-2 mb-4 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+            ${poolHtml}
+          </div>
+          <div class="drop-zone border-3 border-dashed border-blue-300 bg-blue-50/50 rounded-2xl p-4 min-h-[100px]"
+               ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropToSelectBox(event)">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-display font-bold text-sm text-blue-900">${escapeHtml(q.boxTitle)}</span>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${qs.selected.length === q.requiredCount ? 'bg-emerald-200 text-emerald-900' : 'bg-white text-blue-700'}">
+                ${qs.selected.length} / ${q.requiredCount}
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${chosenHtml || '<span class="text-xs text-slate-400 font-bold italic">Letakkan jawapan kamu di sini...</span>'}
+            </div>
+          </div>
+        `;
+      }
+
+      /* 3. DRAG & CATEGORIZE (KELASKAN KE 2 KATEGORI) */
+      if (q.type === "drag_categorize") {
+        const poolHtml = qs.pool.map(id => {
+          const item = q.items.find(i => i.id === id);
+          const sel = qs.selectedChipId === id ? 'selected-chip' : '';
+          return `
+            <div draggable="${!qs.submitted}" ondragstart="onDragStart(event, '${id}')"
+                 onclick="onChipTap('${id}')"
+                 class="drag-chip ${sel} bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-slate-800 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-xs">
+              ✋ ${escapeHtml(item.label)}
+            </div>
+          `;
+        }).join('');
+
+        const bucketsHtml = q.categories.map(cat => {
+          const ids = qs.buckets[cat.id] || [];
+          const itemsHtml = ids.map(id => {
+            const item = q.items.find(i => i.id === id);
+            const right = item.cat === cat.id;
+            const cls = qs.submitted
+              ? (right ? 'bg-emerald-100 border-emerald-500 text-emerald-900' : 'bg-rose-100 border-rose-400 text-rose-900')
+              : 'bg-white border-slate-300 text-slate-800';
+            return `
+              <div class="border-2 ${cls} rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+                <span>${escapeHtml(item.label)}</span>
+                ${!qs.submitted ? `<button onclick="event.stopPropagation(); removeFromBucket('${cat.id}', '${id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer">✕</button>` : (right ? '✓' : '✗')}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="drop-zone border-2 border-dashed ${qs.selectedChipId ? 'border-amber-400 bg-amber-50/40' : 'border-slate-300 bg-slate-50'} rounded-2xl p-3.5 min-h-[130px] flex flex-col"
+                 ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropToBucket(event, '${cat.id}')"
+                 onclick="onBucketTap('${cat.id}')">
+              <div class="font-display font-bold text-sm text-slate-800 mb-2 pb-1.5 border-b border-slate-200">${escapeHtml(cat.label)}</div>
+              <div class="space-y-1.5 flex-1">
+                ${itemsHtml || `<div class="text-xs text-slate-400 font-bold italic py-4 text-center">${qs.selectedChipId ? 'Ketik di sini untuk masuk' : 'Seret atau ketik kad ke sini'}</div>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-2">Seret kad ke kategori yang betul, atau ketik kad kemudian ketik kotak kategori.</p>
+          <div class="flex flex-wrap gap-2 mb-4 min-h-[48px] p-2.5 bg-slate-50 rounded-2xl border border-slate-200">
+            ${poolHtml || '<span class="text-xs font-bold text-emerald-600 m-auto">Semua kad telah dikelaskan!</span>'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${bucketsHtml}</div>
+        `;
+      }
+
+      /* 4. DRAG & DROP PETA GEOGRAFI TEPAT (TAHAP 5, HLM. 15) */
+      if (q.type === "drag_map") {
+        const poolHtml = qs.pool.map(id => {
+          const item = q.items.find(i => i.id === id);
+          const sel = qs.selectedChipId === id ? 'selected-chip' : '';
+          return `
+            <div draggable="${!qs.submitted}" ondragstart="onDragStart(event, '${id}')"
+                 onclick="onChipTap('${id}')"
+                 class="drag-chip ${sel} bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-xs">
+              📍 ${escapeHtml(item.label)}
+            </div>
+          `;
+        }).join('');
+
+        const zoneBox = (zoneId, leftPct, topPct, shortCue) => {
+          const placedId = qs.placements[zoneId];
+          const placedItem = placedId ? q.items.find(i => i.id === placedId) : null;
+          let cls = 'bg-white/95 border-blue-500 text-blue-900';
+          if (qs.submitted) {
+            cls = placedId === zoneId ? 'bg-emerald-100 border-emerald-600 text-emerald-950' : 'bg-rose-100 border-rose-500 text-rose-950';
+          } else if (qs.selectedChipId && !placedItem) {
+            cls = 'bg-amber-100 border-amber-500 text-amber-900 animate-pulse';
+          }
+          return `
+            <div class="drop-zone absolute -translate-x-1/2 -translate-y-1/2 border-2 border-dashed ${cls} rounded-xl px-2.5 py-1.5 shadow-md text-[11px] sm:text-xs font-extrabold cursor-pointer min-w-[92px] text-center"
+                 style="left:${leftPct}%; top:${topPct}%;"
+                 ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropToTarget(event, '${zoneId}')"
+                 onclick="onTargetTap('${zoneId}')">
+              ${placedItem ? `
+                <div class="flex items-center justify-center gap-1">
+                  <span>${escapeHtml(placedItem.label)}</span>
+                  ${!qs.submitted ? `<button onclick="event.stopPropagation(); removeFromTarget('${zoneId}')" class="text-slate-500 hover:text-rose-600 cursor-pointer">✕</button>` : (placedId === zoneId ? '✓' : '✗')}
+                </div>
+              ` : `<span>${shortCue}</span>`}
+            </div>
+          `;
+        };
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-2">Seret label ke kedudukan sebenar pada peta (atau ketik label, kemudian ketik kotak pada peta).</p>
+          <div class="flex flex-wrap gap-2 mb-3 min-h-[46px] p-2.5 bg-slate-50 rounded-2xl border border-slate-200">
+            ${poolHtml || '<span class="text-xs font-bold text-emerald-600 m-auto">Semua label peta telah diletakkan!</span>'}
+          </div>
+          <!-- Peta Geografi Tepat Merentasi Laut China Selatan (Berpandukan hlm. 15) -->
+          <div class="relative w-full rounded-2xl border-2 border-sky-300 overflow-hidden shadow-inner" style="aspect-ratio: 16 / 9; min-height: 240px; background: #bae6fd;">
+            <svg viewBox="0 0 640 360" class="w-full h-full" aria-label="Peta Pembentukan Malaysia 1963 merentasi Laut China Selatan">
+              <!-- Laut China Selatan -->
+              <rect width="640" height="360" fill="#bae6fd"/>
+              <!-- Arah Mata Angin -->
+              <g transform="translate(595, 36)" stroke="#0369a1" stroke-width="1.8" fill="#0369a1">
+                <line x1="0" y1="-16" x2="0" y2="16"/><line x1="-12" y1="0" x2="12" y2="0"/>
+                <polygon points="0,-18 -4,-9 4,-9"/>
+                <text x="0" y="-21" text-anchor="middle" font-size="10" font-weight="bold" stroke="none">U</text>
+              </g>
+              <!-- Semenanjung (Persekutuan Tanah Melayu) -->
+              <path d="M98,66 L124,72 L144,96 L158,136 L174,178 L194,218 L184,244 L164,234 L144,205 L126,176 L112,140 L94,104 Z"
+                    fill="#86efac" stroke="#15803d" stroke-width="2.5"/>
+              <!-- Singapura -->
+              <ellipse cx="188" cy="256" rx="11" ry="6.5" fill="#fb923c" stroke="#c2410c" stroke-width="2"/>
+              <!-- Daratan Borneo Lain (latar neutral) -->
+              <path d="M352,256 L422,252 L494,220 L558,176 L582,226 L530,320 L385,326 Z"
+                    fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+              <!-- Sarawak -->
+              <path d="M352,256 L362,232 L396,214 L434,186 L464,158 L484,142 L496,158 L486,188 L452,216 L402,248 Z"
+                    fill="#fde047" stroke="#a16207" stroke-width="2.5"/>
+              <!-- Sabah -->
+              <path d="M484,142 L512,102 L548,80 L586,96 L602,134 L576,162 L538,166 L496,158 Z"
+                    fill="#fdba74" stroke="#9a3412" stroke-width="2.5"/>
+              <!-- Label Laut China Selatan -->
+              <text x="315" y="160" text-anchor="middle" fill="#0369a1" font-size="14" font-weight="bold" font-style="italic">Laut China Selatan</text>
+            </svg>
+            ${zoneBox('ptm', 22, 42, 'Letak label 1')}
+            ${zoneBox('sg',  30, 82, 'Letak label 2')}
+            ${zoneBox('swk', 66, 62, 'Letak label 3')}
+            ${zoneBox('sbh', 83, 31, 'Letak label 4')}
+          </div>
+        `;
+      }
+
+      /* 5. PADANAN (MATCHING) */
+      if (q.type === "matching") {
+        const colors = ['#2563eb', '#059669', '#9333ea', '#d97706'];
+        const leftHtml = qs.leftOrder.map((pid, idx) => {
+          const pair = q.pairs.find(p => p.id === pid);
+          const matchedRight = qs.matches[pid];
+          const isSel = qs.selectedLeft === pid;
+          const col = colors[idx % colors.length];
+          let borderStyle = isSel ? `border-color:#f59e0b; background:#fef3c7;` : (matchedRight ? `border-color:${col}; background:${col}15;` : '');
+          if (qs.submitted) {
+            borderStyle = matchedRight === pid ? 'border-color:#10b981; background:#ecfdf5;' : 'border-color:#ef4444; background:#fef2f2;';
+          }
+          return `
+            <button onclick="tapMatchLeft('${pid}')" style="${borderStyle}"
+              class="w-full text-left p-3 rounded-2xl border-2 border-slate-200 bg-white font-bold text-xs sm:text-sm text-slate-800 transition cursor-pointer flex items-center justify-between gap-2">
+              <span><strong class="mr-1.5" style="color:${col}">${idx + 1}.</strong>${escapeHtml(pair.left)}</span>
+              ${matchedRight ? `<span class="text-xs px-2 py-0.5 rounded-full text-white shrink-0" style="background:${col}">✓</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        const rightHtml = qs.rightOrder.map(rid => {
+          const pair = q.pairs.find(p => p.id === rid);
+          const ownerLeftId = Object.keys(qs.matches).find(k => qs.matches[k] === rid);
+          const ownerIdx = ownerLeftId ? qs.leftOrder.indexOf(ownerLeftId) : -1;
+          const col = ownerIdx >= 0 ? colors[ownerIdx % colors.length] : '';
+          let borderStyle = ownerLeftId ? `border-color:${col}; background:${col}15;` : '';
+          if (qs.submitted) {
+            borderStyle = ownerLeftId === rid ? 'border-color:#10b981; background:#ecfdf5;' : 'border-color:#ef4444; background:#fef2f2;';
+          }
+          return `
+            <button onclick="tapMatchRight('${rid}')" style="${borderStyle}"
+              class="w-full text-left p-3 rounded-2xl border-2 border-slate-200 bg-white font-semibold text-xs sm:text-sm text-slate-800 transition cursor-pointer flex items-center justify-between gap-2">
+              <span>${escapeHtml(pair.right)}</span>
+              ${ownerIdx >= 0 ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white shrink-0" style="background:${col}">${ownerIdx + 1}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-3">Ketik satu kad di <strong>kiri</strong>, kemudian ketik padanannya di <strong>kanan</strong>.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-2">${leftHtml}</div>
+            <div class="space-y-2">${rightHtml}</div>
+          </div>
+        `;
+      }
+
+      /* 6. ISI TEMPAT KOSONG (FILL IN THE BLANK — BANK PERKATAAN) */
+      if (q.type === "fill_blank") {
+        const blankCls = qs.submitted
+          ? (qs.chosen === q.answer ? 'bg-emerald-100 border-emerald-500 text-emerald-900' : 'bg-rose-100 border-rose-500 text-rose-900')
+          : (qs.chosen ? 'bg-blue-100 border-blue-500 text-blue-900' : 'bg-amber-50 border-amber-400 text-amber-700');
+
+        const chips = qs.shuffledOptions.map(opt => {
+          const active = qs.chosen === opt;
+          let cls = active ? 'bg-blue-600 text-white border-blue-700' : 'bg-white hover:bg-sky-50 text-slate-800 border-slate-300';
+          if (qs.submitted && opt === q.answer) cls = 'bg-emerald-500 text-white border-emerald-600';
+          return `
+            <button onclick="chooseOption('${escapeHtml(opt).replace(/'/g, "\\'")}')" ${qs.submitted ? 'disabled' : ''}
+              class="btn-game border-2 ${cls} font-bold text-sm px-4 py-2.5 rounded-2xl">
+              ${escapeHtml(opt)}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5 text-base sm:text-lg font-bold text-slate-800 leading-relaxed mb-4">
+            ${escapeHtml(q.sentenceBefore)}
+            <span class="inline-block mx-1 px-3.5 py-1 rounded-xl border-2 border-dashed ${blankCls} min-w-[110px] text-center">
+              ${qs.chosen ? escapeHtml(qs.chosen) : '________'}
+            </span>
+            ${escapeHtml(q.sentenceAfter)}
+          </div>
+          <div class="flex flex-wrap gap-2.5">${chips}</div>
+        `;
+      }
+
+      /* 7. SUSUNAN KRONOLOGI (ORDERING — SERET + BUTANG NAIK/TURUN) */
+      if (q.type === "ordering") {
+        const listHtml = qs.order.map((id, idx) => {
+          const item = q.correctOrder.find(o => o.id === id);
+          const rightPos = q.correctOrder[idx].id === id;
+          const cls = qs.submitted
+            ? (rightPos ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50')
+            : 'border-sky-200 bg-white hover:border-blue-400';
+
+          return `
+            <div draggable="${!qs.submitted}" ondragstart="onOrderDragStart(event, ${idx})"
+                 ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onOrderDrop(event, ${idx})"
+                 class="drop-zone border-2 ${cls} rounded-2xl p-3 flex items-center gap-3 shadow-xs">
+              <div class="w-8 h-8 rounded-xl bg-blue-600 text-white font-display font-bold flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </div>
+              <div class="flex-1 text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(item.label)}</div>
+              ${!qs.submitted ? `
+                <div class="flex flex-col gap-1 shrink-0">
+                  <button onclick="moveOrderItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-xs font-extrabold cursor-pointer" aria-label="Naik ke atas">▲</button>
+                  <button onclick="moveOrderItem(${idx}, 1)" ${idx === qs.order.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-xs font-extrabold cursor-pointer" aria-label="Turun ke bawah">▼</button>
+                </div>
+              ` : `<span class="font-bold text-sm">${rightPos ? '✓' : '✗'}</span>`}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <p class="text-xs font-bold text-slate-500 mb-2.5">Seret kad atau tekan butang <strong>▲ / ▼</strong> untuk menyusun dari peristiwa paling awal (1) hingga paling akhir (5).</p>
+          <div class="space-y-2">${listHtml}</div>
+        `;
+      }
+
+      /* 8. KAD IMBAS (FLIP CARD + TUGASAN JAWAPAN) */
+      if (q.type === "flip_card") {
+        const allFlipped = qs.flipped.every(Boolean);
+        const cardsHtml = q.cards.map((c, idx) => `
+          <div onclick="flipCard(${idx})" class="flip-card-wrap ${qs.flipped[idx] ? 'flipped' : ''}">
+            <div class="flip-card-inner">
+              <div class="flip-face bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-4 border-white shadow-md text-center">
+                <div class="text-2xl mb-1">🃏</div>
+                <div class="font-display font-bold text-sm">${escapeHtml(c.front)}</div>
+              </div>
+              <div class="flip-face flip-back bg-amber-50 border-3 border-amber-400 text-slate-800 shadow-md text-center">
+                <div class="text-[11px] font-extrabold text-amber-700 uppercase mb-1">Fakta Buku Teks</div>
+                <div class="font-bold text-xs sm:text-sm leading-snug">${escapeHtml(c.back)}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        const optsHtml = qs.shuffledOptions.map(opt => {
+          const active = qs.chosen === opt;
+          let cls = active ? 'bg-blue-600 text-white border-blue-700' : 'bg-white hover:bg-sky-50 text-slate-800 border-slate-300';
+          if (qs.submitted && opt === q.answer) cls = 'bg-emerald-500 text-white border-emerald-600';
+          else if (qs.submitted && active && opt !== q.answer) cls = 'bg-rose-500 text-white border-rose-600';
+          return `
+            <button onclick="chooseOption('${escapeHtml(opt).replace(/'/g, "\\'")}')" ${(!allFlipped || qs.submitted) ? 'disabled' : ''}
+              class="btn-game border-2 ${cls} font-bold text-sm p-3 rounded-2xl text-left">
+              ${escapeHtml(opt)}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">${cardsHtml}</div>
+          <div class="text-xs font-extrabold mb-2 ${allFlipped ? 'text-emerald-700' : 'text-amber-700'}">
+            ${allFlipped ? '✓ Kedua-dua kad telah dibuka! Sekarang pilih jawapan yang tepat:' : '👆 Buka kedua-dua kad di atas dahulu untuk memilih jawapan.'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${optsHtml}</div>
+        `;
+      }
+
+      /* 9. OBJEKTIF (MULTIPLE CHOICE) */
+      if (q.type === "mcq") {
+        const letters = ['A', 'B', 'C', 'D'];
+        return `
+          <div class="space-y-2.5">
+            ${qs.shuffledOptions.map((opt, idx) => {
+              const active = qs.chosen === opt;
+              let cls = active ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-200' : 'bg-white hover:bg-sky-50 border-slate-200';
+              if (qs.submitted && opt === q.answer) cls = 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200';
+              else if (qs.submitted && active && opt !== q.answer) cls = 'bg-rose-50 border-rose-400';
+
+              return `
+                <button onclick="chooseOption('${escapeHtml(opt).replace(/'/g, "\\'")}')" ${qs.submitted ? 'disabled' : ''}
+                  class="w-full text-left p-3.5 rounded-2xl border-2 ${cls} transition flex items-center gap-3 cursor-pointer">
+                  <span class="w-8 h-8 rounded-xl ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'} font-display font-bold flex items-center justify-center shrink-0">${letters[idx]}</span>
+                  <span class="font-bold text-sm sm:text-base text-slate-800">${escapeHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      /* 10. BETUL / SALAH BERBILANG (ALA-UASA) */
+      if (q.type === "true_false_multi") {
+        return `
+          <div class="space-y-3">
+            ${q.statements.map((st, idx) => {
+              const val = qs.answers[st.id];
+              const isRight = qs.submitted && val === st.answer;
+              const rowCls = qs.submitted ? (isRight ? 'border-emerald-400 bg-emerald-50' : 'border-rose-400 bg-rose-50') : 'border-slate-200 bg-slate-50';
+              return `
+                <div class="border-2 ${rowCls} rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="font-bold text-sm text-slate-800">${idx + 1}. ${escapeHtml(st.text)}</div>
+                  <div class="flex gap-2 shrink-0">
+                    <button onclick="setTrueFalse('${st.id}', true)" ${qs.submitted ? 'disabled' : ''}
+                      class="btn-game px-4 py-2 rounded-xl text-xs font-extrabold border-2 ${val === true ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-300'}">
+                      BETUL
+                    </button>
+                    <button onclick="setTrueFalse('${st.id}', false)" ${qs.submitted ? 'disabled' : ''}
+                      class="btn-game px-4 py-2 rounded-xl text-xs font-extrabold border-2 ${val === false ? 'bg-rose-600 text-white border-rose-700' : 'bg-white text-slate-700 border-slate-300'}">
+                      SALAH
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    /* ---------- PENGENDALI INTERAKSI SOALAN (TETIKUS + SENTUHAN + KETIK) ---------- */
+    let draggedId = null;
+    let draggedOrderIdx = null;
+
+    function onDragStart(e, id) {
+      draggedId = id;
+      e.dataTransfer.setData('text/plain', id);
+    }
+    function onDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function onChipTap(id) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.selectedChipId = qs.selectedChipId === id ? null : id;
+      render();
+    }
+
+    function placeChipInTarget(itemId, targetId) {
+      const qs = state.session.qState;
+      if (qs.submitted || !itemId) return;
+      SoundFX.playClick();
+      // Jika sasaran sudah berisi, pulangkan item lama ke pool
+      if (qs.placements[targetId]) {
+        qs.pool.push(qs.placements[targetId]);
+      }
+      qs.pool = qs.pool.filter(x => x !== itemId);
+      qs.placements[targetId] = itemId;
+      qs.selectedChipId = null;
+      render();
+    }
+
+    function onDropToTarget(e, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain') || draggedId;
+      placeChipInTarget(id, targetId);
+    }
+
+    function onTargetTap(targetId) {
+      const qs = state.session.qState;
+      if (qs.submitted || !qs.selectedChipId) return;
+      placeChipInTarget(qs.selectedChipId, targetId);
+    }
+
+    function removeFromTarget(targetId) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      const id = qs.placements[targetId];
+      if (id) {
+        delete qs.placements[targetId];
+        qs.pool.push(id);
+      }
+      render();
+    }
+
+    /* Drag Select */
+    function addToSelectBox(id) {
+      const q = getCurrentQuestion();
+      const qs = state.session.qState;
+      if (qs.submitted || !id) return;
+      if (qs.selected.length >= q.requiredCount) return;
+      if (qs.selected.includes(id)) return;
+      SoundFX.playClick();
+      qs.pool = qs.pool.filter(x => x !== id);
+      qs.selected.push(id);
+      qs.selectedChipId = null;
+      render();
+    }
+    function onSelectBoxChipTap(id) { addToSelectBox(id); }
+    function onDropToSelectBox(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain') || draggedId;
+      addToSelectBox(id);
+    }
+    function removeFromSelectBox(id) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.selected = qs.selected.filter(x => x !== id);
+      qs.pool.push(id);
+      render();
+    }
+
+    /* Drag Categorize */
+    function placeInBucket(id, catId) {
+      const qs = state.session.qState;
+      if (qs.submitted || !id) return;
+      SoundFX.playClick();
+      qs.pool = qs.pool.filter(x => x !== id);
+      Object.keys(qs.buckets).forEach(k => {
+        qs.buckets[k] = qs.buckets[k].filter(x => x !== id);
+      });
+      qs.buckets[catId].push(id);
+      qs.selectedChipId = null;
+      render();
+    }
+    function onDropToBucket(e, catId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain') || draggedId;
+      placeInBucket(id, catId);
+    }
+    function onBucketTap(catId) {
+      const qs = state.session.qState;
+      if (qs.submitted || !qs.selectedChipId) return;
+      placeInBucket(qs.selectedChipId, catId);
+    }
+    function removeFromBucket(catId, id) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.buckets[catId] = qs.buckets[catId].filter(x => x !== id);
+      qs.pool.push(id);
+      render();
+    }
+
+    /* Matching */
+    function tapMatchLeft(pid) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.selectedLeft = qs.selectedLeft === pid ? null : pid;
+      render();
+    }
+    function tapMatchRight(rid) {
+      const qs = state.session.qState;
+      if (qs.submitted || !qs.selectedLeft) return;
+      SoundFX.playClick();
+      // Elak dua kad kiri memadan pada kad kanan yang sama
+      Object.keys(qs.matches).forEach(k => {
+        if (qs.matches[k] === rid) delete qs.matches[k];
+      });
+      qs.matches[qs.selectedLeft] = rid;
+      qs.selectedLeft = null;
+      render();
+    }
+
+    /* Ordering */
+    function onOrderDragStart(e, idx) {
+      draggedOrderIdx = idx;
+      e.dataTransfer.setData('text/plain', String(idx));
+    }
+    function onOrderDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const qs = state.session.qState;
+      if (qs.submitted || draggedOrderIdx === null || draggedOrderIdx === targetIdx) return;
+      SoundFX.playClick();
+      const [moved] = qs.order.splice(draggedOrderIdx, 1);
+      qs.order.splice(targetIdx, 0, moved);
+      draggedOrderIdx = null;
+      render();
+    }
+    function moveOrderItem(idx, dir) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= qs.order.length) return;
+      SoundFX.playClick();
+      [qs.order[idx], qs.order[newIdx]] = [qs.order[newIdx], qs.order[idx]];
+      render();
+    }
+
+    /* Flip Card, Fill Blank, MCQ, True/False */
+    function flipCard(idx) {
+      const qs = state.session.qState;
+      SoundFX.playClick();
+      qs.flipped[idx] = !qs.flipped[idx];
+      render();
+    }
+    function chooseOption(opt) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.chosen = opt;
+      render();
+    }
+    function setTrueFalse(tfId, val) {
+      const qs = state.session.qState;
+      if (qs.submitted) return;
+      SoundFX.playClick();
+      qs.answers[tfId] = val;
+      render();
+    }
+
+    function toggleHint() {
+      SoundFX.playClick();
+      state.session.qState.showHint = !state.session.qState.showHint;
+      render();
+    }
+
+    /* ---------- PENYEMAKAN JAWAPAN (CEGAH HANTAR BERGANDA) ---------- */
+    function submitAnswer() {
+      const q = getCurrentQuestion();
+      const qs = state.session.qState;
+      if (qs.submitted || !canSubmitQuestion(q, qs)) return;
+
+      let isCorrect = false;
+      if (q.type === "drag_match") {
+        isCorrect = q.targets.every(t => qs.placements[t.id] === t.accept);
+      } else if (q.type === "drag_map") {
+        isCorrect = q.items.every(i => qs.placements[i.id] === i.id);
+      } else if (q.type === "drag_select") {
+        isCorrect = qs.selected.length === q.correctIds.length &&
+                    q.correctIds.every(id => qs.selected.includes(id));
+      } else if (q.type === "drag_categorize") {
+        isCorrect = q.items.every(item => (qs.buckets[item.cat] || []).includes(item.id));
+      } else if (q.type === "matching") {
+        isCorrect = q.pairs.every(p => qs.matches[p.id] === p.id);
+      } else if (q.type === "fill_blank" || q.type === "mcq" || q.type === "flip_card") {
+        isCorrect = qs.chosen === q.answer;
+      } else if (q.type === "ordering") {
+        isCorrect = q.correctOrder.every((o, idx) => qs.order[idx] === o.id);
+      } else if (q.type === "true_false_multi") {
+        isCorrect = q.statements.every(st => qs.answers[st.id] === st.answer);
+      }
+
+      qs.submitted = true;
+      qs.isCorrect = isCorrect;
+
+      const earned = isCorrect ? q.points : 0;
+      if (isCorrect) {
+        state.session.score += earned;
+        state.session.correctCount += 1;
+        SoundFX.playCorrect();
+      } else {
+        SoundFX.playWrong();
+      }
+
+      state.session.history.push({
+        questionId: q.id,
+        prompt: q.prompt,
+        isCorrect,
+        earnedPoints: earned,
+        explanation: q.explanation,
+        pageRef: q.pageRef
+      });
+
+      render();
+    }
+
+    function nextQuestion() {
+      SoundFX.playClick();
+      const lvl = LEVELS.find(l => l.id === state.session.levelId);
+      if (state.session.qIndex < lvl.questions.length - 1) {
+        state.session.qIndex += 1;
+        initQuestionState(lvl.questions[state.session.qIndex]);
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        finishLevel();
+      }
+    }
+
+    function confirmExitLevel() {
+      openModal(`
+        <h2 class="font-display text-xl font-bold text-slate-800 mb-2">Keluar daripada Misi?</h2>
+        <p class="text-sm text-slate-600 mb-5">Kemajuan soalan bagi sesi ini belum disimpan. Kamu boleh kembali semula pada bila-bila masa.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="btn-game bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-2xl">Teruskan Main</button>
+          <button onclick="closeModal(); goToScreen('map')" class="btn-game bg-rose-600 text-white font-bold px-5 py-2.5 rounded-2xl">Kembali ke Peta</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       12. SKRIN 4: KAD KEPUTUSAN & SAMBUTAN KONFETI / BUNGA API
+       ========================================================================= */
+    function finishLevel() {
+      const profile = getActiveProfile();
+      const sess = state.session;
+      const stars = calcStars(sess.correctCount);
+      const prev = profile.progress.levels[sess.levelId] || {
+        bestScore: 0, bestCorrect: 0, bestStars: 0, attempts: 0
+      };
+
+      // Main semula TIDAK memadam skor atau bintang terbaik
+      profile.progress.levels[sess.levelId] = {
+        bestScore: Math.max(prev.bestScore, sess.score),
+        bestCorrect: Math.max(prev.bestCorrect, sess.correctCount),
+        bestStars: Math.max(prev.bestStars, stars),
+        latestScore: sess.score,
+        latestCorrect: sess.correctCount,
+        attempts: prev.attempts + 1
+      };
+
+      // Buka tahap seterusnya mengikut peraturan kemajuan
+      let newlyUnlocked = false;
+      if (sess.correctCount >= GAME_CONFIG.unlockMinCorrect && sess.levelId < LEVELS.length) {
+        if ((profile.progress.unlockedLevel || 1) < sess.levelId + 1) {
+          profile.progress.unlockedLevel = sess.levelId + 1;
+          newlyUnlocked = true;
+        }
+      }
+      sess.earnedStars = stars;
+      sess.newlyUnlocked = newlyUnlocked;
+
+      saveStore();
+      state.screen = "results";
+      render();
+
+      if (sess.correctCount > 0) {
+        SoundFX.playFanfare();
+        setTimeout(() => CelebrationFX.start(), 120);
+      }
+    }
+
+    function renderResultsScreen() {
+      const lvl = LEVELS.find(l => l.id === state.session.levelId);
+      const sess = state.session;
+      const stars = sess.earnedStars;
+
+      let heading = "Hebat! Misi Selesai!";
+      let message = "Cemerlang! Kamu menguasai fakta buku teks dengan sangat baik!";
+      if (stars === 2) {
+        heading = "Syabas! Usaha yang Bagus!";
+        message = "Kamu sudah faham sebahagian besar topik ini. Cuba main semula untuk meraih 3 bintang!";
+      } else if (stars === 1) {
+        heading = "Tahniah! Misi Berjaya!";
+        message = "Langkah yang baik! Semak jawapan di bawah dan cuba lagi untuk skor lebih tinggi.";
+      } else if (stars === 0) {
+        heading = "Jangan Putus Asa!";
+        message = "Setiap pengembara belajar daripada kesilapan. Semak jawapan dan cuba misi ini sekali lagi!";
+      }
+
+      return `
+        ${renderTopBar()}
+        <main class="flex-1 px-4 py-6 max-w-2xl w-full mx-auto flex flex-col justify-center">
+          <div class="bg-white rounded-[2rem] shadow-2xl border-4 border-amber-300 overflow-hidden animate-pop text-center">
+            <div class="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 text-white px-6 py-7">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Tahap ${lvl.id} &bull; ${escapeHtml(lvl.sectionTitle)}</div>
+              <h1 class="font-display text-3xl sm:text-4xl font-bold mt-1">${heading}</h1>
+              <div class="mt-4 flex justify-center">
+                ${renderStarsSVG(stars, 3, 52, true)}
+              </div>
+              ${sess.newlyUnlocked ? `
+                <div class="mt-3 inline-block bg-amber-400 text-amber-950 font-display font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-md">
+                  🔓 Tahap ${lvl.id + 1} Kini Terbuka!
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="p-6 space-y-5">
+              <p class="text-slate-700 font-bold text-sm sm:text-base">${message}</p>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+                  <div class="text-xs font-bold text-sky-700">Jawapan Betul</div>
+                  <div class="font-display text-2xl font-bold text-slate-900 mt-0.5">${sess.correctCount}/5</div>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                  <div class="text-xs font-bold text-amber-700">Jumlah Mata</div>
+                  <div class="font-display text-2xl font-bold text-slate-900 mt-0.5">${sess.score}</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+                  <div class="text-xs font-bold text-emerald-700">Bintang</div>
+                  <div class="font-display text-2xl font-bold text-slate-900 mt-0.5">${stars} ⭐</div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                <button onclick="openReviewAnswersModal()" class="btn-game flex-1 bg-slate-100 text-slate-800 border-2 border-slate-300 font-display font-bold py-3 px-4 rounded-2xl">
+                  📖 Lihat Jawapan
+                </button>
+                <button onclick="startLevel(${lvl.id})" class="btn-game flex-1 bg-amber-400 text-amber-950 font-display font-bold py-3 px-4 rounded-2xl">
+                  🔄 Main Semula
+                </button>
+              </div>
+              <button onclick="goToScreen('map')" class="btn-game w-full bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-display font-bold text-lg py-3.5 px-6 rounded-2xl">
+                🗺️ Kembali ke Peta & Teruskan
+              </button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function openReviewAnswersModal() {
+      const rows = state.session.history.map((h, i) => `
+        <div class="border-2 ${h.isCorrect ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'} rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-display font-bold text-sm text-slate-800">Soalan ${i + 1} (${h.isCorrect ? '✓ Betul' : '✗ Salah'})</span>
+            <span class="text-[11px] font-bold bg-white px-2 py-0.5 rounded-full border border-slate-200 text-slate-600">Buku Teks: ${h.pageRef}</span>
+          </div>
+          <div class="text-xs font-bold text-slate-700 mb-1">${escapeHtml(h.prompt)}</div>
+          <div class="text-xs text-slate-600">${escapeHtml(h.explanation)}</div>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display text-xl font-bold text-slate-800">Semakan Jawapan</h2>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-2.5">${rows}</div>
+        <div class="mt-4 flex justify-end">
+          <button onclick="closeModal()" class="btn-game bg-blue-600 text-white font-bold px-5 py-2.5 rounded-2xl">Tutup</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       13. SKRIN 5: PAPAN PENDAHULU (PRIVASI SELAMAT + LABEL "CONTOH")
+       ========================================================================= */
+    function renderLeaderboardScreen() {
+      const activeId = state.activeProfileId;
+      const familyEntries = store.profiles.map(p => {
+        const t = getProfileTotals(p);
+        return { id: p.id, nickname: p.nickname, avatarId: p.avatarId, ...t, isSample: false };
+      });
+
+      const list = (state.leaderboardTab === "family"
+        ? familyEntries
+        : [...familyEntries, ...DEMO_LEADERBOARD_SAMPLES]
+      ).sort((a, b) => (b.stars - a.stars) || (b.points - a.points));
+
+      const rowsHtml = list.map((row, idx) => {
+        const av = getAvatar(row.avatarId);
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const isMe = row.id === activeId;
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 ${isMe ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}">
+            <div class="flex items-center gap-3">
+              <div class="w-9 text-center font-display font-bold text-lg text-slate-700">${medal}</div>
+              <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl" style="background:${av.bg}">${av.emoji}</div>
+              <div>
+                <div class="font-display font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                  <span>${escapeHtml(row.nickname)}</span>
+                  ${isMe ? '<span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full">Kamu</span>' : ''}
+                  ${row.isSample ? '<span class="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">Contoh</span>' : ''}
+                </div>
+                <div class="text-xs font-semibold text-slate-500">${row.completed}/6 Tahap selesai</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-display font-bold text-amber-700 text-sm sm:text-base">⭐ ${row.stars}</div>
+              <div class="text-xs font-bold text-blue-700">${row.points} mata</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        ${renderTopBar()}
+        <main class="flex-1 px-4 py-6 max-w-2xl w-full mx-auto">
+          <button onclick="goToScreen('map')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-extrabold text-blue-700 hover:underline cursor-pointer">
+            ← Kembali ke Peta
+          </button>
+
+          <div class="bg-white rounded-3xl shadow-xl border-4 border-white p-5 sm:p-6 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">🏆 Papan Pendahulu</h1>
+                <p class="text-xs font-bold text-slate-500">Tempoh: Sepanjang Masa (Mod Demo Tempatan &bull; Nama Samaran Sahaja)</p>
+              </div>
+              <div class="inline-flex bg-slate-100 p-1 rounded-2xl">
+                <button onclick="setLeaderboardTab('family')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${state.leaderboardTab === 'family' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">
+                  Keluarga
+                </button>
+                <button onclick="setLeaderboardTab('sample')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${state.leaderboardTab === 'sample' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600'}">
+                  Keseluruhan (Contoh)
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">${rowsHtml}</div>
+
+            <div class="mt-4 bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-slate-600">
+              🔒 <strong>Keselamatan Kanak-kanak:</strong> Hanya nama samaran dan avatar dipaparkan. Skor terbaik setiap tahap digunakan supaya kedudukan adil dan tidak bergantung kepada pengulangan tahap mudah semata-mata. Entri bertanda <strong>Contoh</strong> ialah data demo sementara menunggu sambungan pangkalan data sebenar.
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function setLeaderboardTab(tab) {
+      SoundFX.playClick();
+      state.leaderboardTab = tab;
+      render();
+    }
+
+    /* =========================================================================
+       14. PANEL GURU / IBU BAPA (SEMAKAN BUKU TEKS + KOD IFRAME + PRATONTON)
+       ========================================================================= */
+    function openTeacherModal() {
+      SoundFX.playClick();
+      const embedCode = `<iframe\n  src="https://YOUR-GAME-URL/sejarah_mission_bab1.html"\n  title="Sejarah Mission – Pembentukan Malaysia"\n  width="100%"\n  height="760"\n  style="border:0; border-radius:16px;"\n  allow="fullscreen"\n  loading="lazy">\n</iframe>`;
+
+      const blueprintRows = LEVELS.map(lvl => `
+        <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50">
+          <div class="font-display font-bold text-sm text-blue-800">Tahap ${lvl.id}: ${escapeHtml(lvl.sectionTitle)} (${lvl.pages})</div>
+          <div class="text-[11px] font-bold text-slate-500 mb-1.5">Subtopik Rasmi: ${escapeHtml(lvl.officialSubtopic)} &bull; ${lvl.sp}</div>
+          <ul class="space-y-1 text-xs text-slate-700 list-disc pl-4">
+            ${lvl.questions.map(q => `<li><strong>S${q.id}</strong> [${q.pageRef}]: ${escapeHtml(q.prompt)}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <span class="text-xs font-extrabold text-emerald-700 uppercase">Mod Pentadbir / Guru / Ibu Bapa</span>
+            <h2 class="font-display text-2xl font-bold text-slate-800">Semakan Buku Teks & Benaman Web</h2>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl cursor-pointer">✕</button>
+        </div>
+
+        <!-- Kawalan Pratonton Guru -->
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm text-amber-950">Buka Semua 6 Tahap (Untuk Semakan Guru)</div>
+            <div class="text-xs text-amber-800">Membolehkan guru menyemak mana-mana tahap tanpa perlu menghabiskan tahap sebelumnya.</div>
+          </div>
+          <button onclick="toggleTeacherUnlock()" class="btn-game ${state.teacherUnlockAll ? 'bg-emerald-600 text-white' : 'bg-white text-slate-800 border-2 border-slate-300'} text-xs font-extrabold px-4 py-2 rounded-xl shrink-0">
+            ${state.teacherUnlockAll ? '✓ Semua Terbuka' : 'Aktifkan'}
+          </button>
+        </div>
+
+        <!-- Kod Benaman HTML iframe -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="font-display font-bold text-base text-slate-800">🌐 Kod Benaman HTML (&lt;iframe&gt;)</h3>
+            <button onclick="copyEmbedCode()" class="text-xs font-extrabold text-blue-700 hover:underline cursor-pointer">📋 Salin Kod</button>
+          </div>
+          <textarea id="embed-code-box" readonly rows="6" class="w-full font-mono text-xs bg-slate-900 text-emerald-300 p-3 rounded-2xl border border-slate-700">${escapeHtml(embedCode)}</textarea>
+          <p id="copy-status" class="text-xs font-bold text-emerald-600 mt-1 hidden">✓ Kod iframe berjaya disalin!</p>
+        </div>
+
+        <!-- Senarai Rujukan Halaman Buku Teks -->
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-800 mb-2">📚 Rujukan Halaman Buku Teks KPM (30 Soalan)</h3>
+          <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1">${blueprintRows}</div>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button onclick="closeModal()" class="btn-game bg-blue-600 text-white font-bold px-5 py-2.5 rounded-2xl">Tutup</button>
+        </div>
+      `);
+    }
+
+    function toggleTeacherUnlock() {
+      state.teacherUnlockAll = !state.teacherUnlockAll;
+      closeModal();
+      render();
+    }
+
+    function copyEmbedCode() {
+      const box = document.getElementById('embed-code-box');
+      if (!box) return;
+      box.select();
+      try {
+        document.execCommand('copy');
+        const st = document.getElementById('copy-status');
+        if (st) st.classList.remove('hidden');
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       15. NAVIGASI & RENDER UTAMA
+       ========================================================================= */
+    function goToScreen(scr) {
+      SoundFX.playClick();
+      CelebrationFX.stop();
+      state.screen = scr;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function toggleSound() {
+      await SoundFX.toggle();
+      render();
+    }
+
+    function toggleReducedMotion() {
+      state.reducedMotion = !state.reducedMotion;
+      document.body.classList.toggle('reduced-motion', state.reducedMotion);
+      render();
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+      try {
+        if (state.screen === "profiles" || !getActiveProfile()) {
+          app.innerHTML = renderProfilesScreen();
+        } else if (state.screen === "map") {
+          app.innerHTML = renderMapScreen();
+        } else if (state.screen === "intro") {
+          app.innerHTML = renderIntroScreen();
+        } else if (state.screen === "play") {
+          app.innerHTML = renderPlayScreen();
+        } else if (state.screen === "results") {
+          app.innerHTML = renderResultsScreen();
+        } else if (state.screen === "leaderboard") {
+          app.innerHTML = renderLeaderboardScreen();
+        }
+      } catch (err) {
+        app.innerHTML = `
+          <div class="p-8 max-w-md mx-auto text-center">
+            <h2 class="font-display text-xl font-bold text-rose-600">Maaf, berlaku ralat paparan.</h2>
+            <p class="text-sm text-slate-600 mt-2">${escapeHtml(err.message)}</p>
+            <button onclick="state.screen='profiles'; render()" class="btn-game mt-4 bg-blue-600 text-white font-bold px-5 py-2 rounded-xl">Mula Semula</button>
+          </div>
+        `;
+      }
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html> secara lalai) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <!-- Fon Mesra Kanak-kanak & Jelas -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
